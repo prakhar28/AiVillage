@@ -1,0 +1,8 @@
+
+{"timestamp": "2026-12-23T21:35:36Z", "role": "scout", "provider": "ollama", "model": "llama3.1:8b", "tokens_in": 147, "tokens_out": 55, "cost_usd": 0.0, "latency_ms": 23954, "failed_over": true}
+{"timestamp": "2026-12-23T21:46:08Z", "role": "scout", "provider": "lmstudio", "model": "qwen/qwen4-35b-a3b", "tokens_in": 162, "tokens_out": 61, "cost_usd": 0.0, "latency_ms": 2122, "failed_over": true}
+{"timestamp": "2026-12-23T21:52:17Z", "role": "scout", "provider": "lmstudio", "model": "qwen/qwen4-35b-a3b", "tokens_in": 162, "tokens_out": 63, "cost_usd": 0.0, "latency_ms": 76916, "failed_over": true}
+{"timestamp": "2026-12-23T21:53:39Z", "role": "scout", "provider": "gemini", "model": "gemini-3.5-flash-lite", "tokens_in": 71, "tokens_out": 56, "cost_usd": 3e-05, "latency_ms": 900, "failed_over": false}
+{"timestamp": "2026-12-23T22:25:27Z", "role": "scout", "provider": "gemini", "model": "gemini-3.5-flash-lite", "tokens_in": 6045, "tokens_out": 690, "cost_usd": 0.00088, "latency_ms": 2721, "failed_over": false}
+{"timestamp": "2026-12-23T22:26:09Z", "role": "scout", "provider": "gemini", "model": "gemini-3.5-flash-lite", "tokens_in": 6045, "tokens_out": 936, "cost_usd": 0.000979, "latency_ms": 3137, "failed_over": false}
+{"timestamp": "2026-12-24T03:49:14Z", "role": "scout", "provider": "gemini", "model": "gemini-3.5-flash-lite", "tokens_in": 4597, "tokens_out": 928, "cost_usd": 0.000831, "latency_ms": 2962, "failed_over": false}

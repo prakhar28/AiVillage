@@ -1,0 +1,186 @@
+# AiVillage Configuration (Days 1-2 Foundation)
+project: AiVillage
+version: "0.1.0"
+
+# Hard budget & loop limits
+daily_budget_usd: 1.00
+max_revisions: 2
+
+# Pipeline order for autonomous agent execution (Days 3+)
+# Hard architectural rule: NO automated publishing/posting exists in engine/.
+pipeline:
+  order:
+    - scout
+    - writer
+    - linter
+    - editor
+    - designer
+    - review
+  human_approval_required: true
+  auto_publish: false
+
+# Model tiering: Gemini primary with local LM Studio (Apple Silicon M4 Pro) failover
+models:
+  primary_provider: gemini
+  failover_provider: lmstudio
+  providers:
+    gemini:
+      api_key_env: GEMINI_API_KEY
+      timeout_seconds: 60
+      max_retries: 2
+    lmstudio:
+      base_url: http://localhost:1234/v1
+      hardware_profile: apple-silicon-m4-pro
+      timeout_seconds: 120
+      max_retries: 1
+      reasoning_effort: none
+  tiers:
+    fast:
+      description: "High-volume triage, Scout relevance scoring, and Linter checks"
+      primary:
+        provider: gemini
+        model: gemini-3.5-flash-lite
+      failover:
+        provider: lmstudio
+        model: qwen/qwen4-35b-a3b
+    standard:
+      description: "Primary drafting (Writer) and visual slide specs (Designer)"
+      primary:
+        provider: gemini
+        model: gemini-3.5-flash
+      failover:
+        provider: lmstudio
+        model: qwen/qwen4-35b-a3b
+    reasoning:
+      description: "Deep critique, fact checking, and editorial loop (Editor)"
+      primary:
+        provider: gemini
+        model: gemini-3.5-flash
+      failover:
+        provider: lmstudio
+        model: qwen/qwen4-35b-a3b
+  agent_tiers:
+    scout: fast
+    writer: standard
+    linter: fast
+    editor: reasoning
+    designer: standard
+  # Ordered provider lists per role ("gemini:<model>" or "lmstudio:<model>")
+  roles:
+    scout:
+      - "gemini:gemini-3.5-flash-lite"
+      - "lmstudio:qwen/qwen4-35b-a3b"
+    writer:
+      - "gemini:gemini-3.5-flash"
+      - "lmstudio:qwen/qwen4-35b-a3b"
+    linter:
+      - "gemini:gemini-3.5-flash-lite"
+      - "lmstudio:qwen/qwen4-35b-a3b"
+    editor:
+      - "gemini:gemini-3.5-flash"
+      - "lmstudio:qwen/qwen4-35b-a3b"
+    designer:
+      - "gemini:gemini-3.5-flash"
+      - "lmstudio:qwen/qwen4-35b-a3b"
+
+# Scout discovery sources & 3-stage filtering funnel
+scout_sources:
+  max_age_hours: 72
+  max_per_source: 6
+  max_candidates_for_llm: 30
+  max_selected_per_source: 2
+  min_score: 7
+  include_keywords:
+    - ai
+    - llm
+    - agent
+    - model
+    - gemini
+    - claude
+    - openai
+    - anthropic
+    - gpu
+    - cuda
+    - inference
+    - open-source
+    - open source
+    - rag
+    - mcp
+    - coding
+    - benchmark
+    - neural
+    - transformer
+    - diffusion
+    - weights
+    - fine-tun
+    - mlx
+    - ollama
+    - vllm
+    - python
+    - rust
+    - typescript
+    - api
+    - sdk
+  exclude_patterns:
+    - rc1
+    - rc2
+    - "beta."
+    - "alpha."
+    - nightly
+    - "bump "
+    - "chore:"
+    - who is hiring
+  feeds:
+    - name: Hacker News (Algolia)
+      type: hn_algolia
+      url: https://hn.algolia.com/api/v1/search_by_date
+      min_points: 120
+      lookback_hours: 48
+      hits_per_page: 50
+      pure_ai: false
+    - name: Hugging Face Daily Papers
+      type: hf_daily_papers
+      url: https://huggingface.co/api/daily_papers
+      limit: 25
+      pure_ai: true
+    - name: Ollama Releases
+      type: atom
+      url: https://github.com/ollama/ollama/releases.atom
+      pure_ai: true
+    - name: vLLM Releases
+      type: atom
+      url: https://github.com/vllm-project/vllm/releases.atom
+      pure_ai: true
+    - name: Google GenAI Python SDK Releases
+      type: atom
+      url: https://github.com/googleapis/python-genai/releases.atom
+      pure_ai: true
+    - name: Anthropic Python SDK Releases
+      type: atom
+      url: https://github.com/anthropics/anthropic-sdk-python/releases.atom
+      pure_ai: true
+    - name: Simon Willison's Weblog
+      type: rss
+      url: https://simonwillison.net/atom/everything/
+      pure_ai: false
+    - name: Anthropic News
+      type: rss
+      url: https://www.anthropic.com/news/rss.xml
+      pure_ai: true
+    - name: OpenAI News
+      type: rss
+      url: https://openai.com/news/rss.xml
+      pure_ai: true
+    - name: Google DeepMind Blog
+      type: rss
+      url: https://deepmind.google/blog/rss.xml
+      pure_ai: true
+    - name: Latent Space
+      type: rss
+      url: https://www.latent.space/feed
+      pure_ai: true
+
+scout:
+  poll_interval_minutes: 30
+  max_items_per_run: 5
+  fetch_timeout_seconds: 10

@@ -1,0 +1,3 @@
+# AiVillage Art Style Guide (Use Word-for-Word in Every Art Prompt)
+
+16-bit SNES RPG pixel art in a crisp top-down three-quarter view, rendered with a rich, warm color palette of golden sunlight, earthy browns, lush greens, and cozy terracotta accents. Consistent directional lighting comes strictly from the upper left, casting soft grounded shadows to the lower right, with clean dark outlines defining every building, tree, prop, and tile edge for maximum readability. Surfaces feature hand-crafted pixel dithering and classic retro tilemap clarity with zero blur, zero modern 3D shading, and strictly no text, letters, signs, UI elements, or watermarks anywhere in the image.
