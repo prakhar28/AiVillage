@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Any, Literal, Optional
@@ -17,6 +19,8 @@ from engine.agents.searcher import run_searcher
 
 _searcher_lock = threading.Lock()
 _filter_lock = threading.Lock()
+_linkedin_auth_lock = threading.Lock()
+_linkedin_auth_proc: Optional[subprocess.Popen[Any]] = None
 
 UI_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = UI_DIR / "assets"
@@ -149,6 +153,20 @@ def api_run_searcher(
         return {"status": "already_running", "region": req.region}
     background_tasks.add_task(_run_searcher_background, req.region, req.limit, req.dry_run)
     return {"status": "started", "region": req.region, "limit": req.limit, "dry_run": req.dry_run}
+
+
+@app.post("/api/agents/searcher/relogin")
+def api_relogin_linkedin() -> dict[str, Any]:
+    """Launch `python -m engine.auth_linkedin` so the user can sign in to LinkedIn in Chrome."""
+    global _linkedin_auth_proc
+    with _linkedin_auth_lock:
+        if _linkedin_auth_proc is not None and _linkedin_auth_proc.poll() is None:
+            return {"status": "already_running", "pid": _linkedin_auth_proc.pid}
+        _linkedin_auth_proc = subprocess.Popen(
+            [sys.executable, "-m", "engine.auth_linkedin"],
+            cwd=str(world.BASE_DIR),
+        )
+        return {"status": "started", "pid": _linkedin_auth_proc.pid}
 
 
 @app.post("/api/agents/filter/run")

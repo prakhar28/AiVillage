@@ -2407,6 +2407,26 @@
         }
       }
 
+      async function triggerLinkedinRelogin(btn) {
+        if (btn) btn.disabled = true;
+        setToast("Opening Chrome for LinkedIn login (complete login + 2FA until /feed)...", "");
+        try {
+          const res = await fetch("/api/agents/searcher/relogin", { method: "POST" });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || `Re-login failed (${res.status})`);
+          setToast(
+            payload.status === "already_running"
+              ? "LinkedIn login window is already open."
+              : "Chrome opened for LinkedIn login — finish login + 2FA to save session.",
+            "ok"
+          );
+        } catch (err) {
+          setToast(err.message || "Failed to launch LinkedIn re-login.", "err");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
       async function triggerFilterRun(btn) {
         if (btn) btn.disabled = true;
         setToast("Dispatching Filter & Form Inspector...", "");
@@ -2482,6 +2502,11 @@
             btn.addEventListener("click", () => triggerSearcherRun(reg, btn));
             row.append(btn);
           }
+          const reloginBtn = el("button", "rpg-btn", "🔑 Re-Login LinkedIn");
+          reloginBtn.type = "button";
+          reloginBtn.id = "reloginLinkedinBtn";
+          reloginBtn.addEventListener("click", () => triggerLinkedinRelogin(reloginBtn));
+          row.append(reloginBtn);
           drawerBody.append(row);
         } else if (building.agent === "filter") {
           const row = el("div", "task-actions-row");
