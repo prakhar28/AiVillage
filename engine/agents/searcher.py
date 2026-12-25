@@ -35,6 +35,13 @@ from urllib.parse import urlsplit
 import httpx
 
 from engine import ledger, world
+from engine.auth_linkedin import (
+    ChromeProfileBusyError,
+    check_linkedin_session,
+    chrome_profile_lock,
+    launch_linkedin_context,
+    notify_macos,
+)
 
 logger = logging.getLogger("aivillage.searcher")
 
@@ -246,72 +253,48 @@ def _fetch_linkedin_source(
     now_ts = time.time()
 
     try:
-        with sync_playwright() as p:
-            try:
-                context = p.chromium.launch_persistent_context(
-                    user_data_dir=str(chrome_profile_dir),
-                    channel="chrome",
-                    headless=True,
-                )
-            except Exception:
-                context = p.chromium.launch_persistent_context(
-                    user_data_dir=str(chrome_profile_dir),
+        with chrome_profile_lock(chrome_profile_dir):
+            with sync_playwright() as p:
+                context = launch_linkedin_context(
+                    p,
+                    profile_dir=chrome_profile_dir,
                     headless=True,
                 )
 
-            try:
-                page = context.pages[0] if context.pages else context.new_page()
-                page.goto("https://www.linkedin.com/jobs/", wait_until="domcontentloaded", timeout=15000)
-
-                current_url = page.url.lower()
-                cookies = context.cookies("https://www.linkedin.com")
-                has_li_at = any(c.get("name") == "li_at" and c.get("value") for c in cookies)
-                if "/login" in current_url or "/checkpoint" in current_url or not has_li_at:
-                    stats["status"] = "login_wall"
-                    logger.warning(
-                        "LinkedIn login wall detected (profile=%s). Sign in once in Chrome to enable Source A; continuing with Sources B & C.",
-                        chrome_profile_dir,
-                    )
-                    return candidates, stats
-
-                seen_job_ids: set[str] = set()
-                for geo in geos[:4]:
-                    geo_id = str(geo.get("geo_id") or "")
-                    for query in queries[:3]:
-                        time.sleep(LINKEDIN_SEARCH_DELAY_S)
-                        search_url = (
-                            "https://www.linkedin.com/voyager/api/voyagerJobsDashJobCards"
-                            f"?decorationId=com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-220"
-                            f"&count=15&q=jobSearch&query=(origin:JOB_SEARCH_PAGE_JOB_FILTER,"
-                            f"keywords:{query},locationUnion:(geoId:{geo_id}),"
-                            f"selectedFilters:(timePostedRange:List({f_tpr})),spellCorrectionEnabled:true)"
+                try:
+                    # Pre-flight LinkedIn session verification before any Voyager API calls
+                    session_ok, session_reason = check_linkedin_session(context)
+                    if not session_ok:
+                        stats["status"] = session_reason
+                        stats["warning"] = (
+                            f"LinkedIn pre-flight failed ({session_reason}). "
+                            "Click 'Re-Login LinkedIn' in Searcher's house or run `python -m engine.auth_linkedin`."
                         )
-                        res = page.evaluate(
-                            """async (url) => {
-                                const m = document.cookie.match(/JSESSIONID="([^"]+)"/);
-                                const csrf = m ? m[1] : '';
-                                const r = await fetch(url, {
-                                    headers: {'csrf-token': csrf, 'x-restli-protocol-version': '2.0.0'}
-                                });
-                                return {status: r.status, text: await r.text()};
-                            }""",
-                            search_url,
+                        logger.warning(
+                            "LinkedIn pre-flight failed (%s, profile=%s). Sending macOS notification and continuing with Sources B & C.",
+                            session_reason,
+                            chrome_profile_dir,
                         )
-                        if res.get("status") == 429:
-                            logger.warning("LinkedIn HTTP 429 on search; backing off %.1fs.", LINKEDIN_429_BACKOFF_S)
-                            time.sleep(LINKEDIN_429_BACKOFF_S)
-                            continue
-                        if res.get("status") != 200:
-                            continue
+                        notify_macos(
+                            "AiVillage Searcher",
+                            f"LinkedIn needs re-login ({session_reason}). Open Searcher's house and click Re-Login LinkedIn.",
+                        )
+                        return candidates, stats
 
-                        job_ids = re.findall(r"urn:li:fsd_jobPosting:(\d+)", res.get("text") or "")
-                        for jid in dict.fromkeys(job_ids):
-                            if jid in seen_job_ids:
-                                continue
-                            seen_job_ids.add(jid)
-                            time.sleep(LINKEDIN_DETAIL_DELAY_S)
-                            detail_url = f"https://www.linkedin.com/voyager/api/jobs/jobPostings/{jid}"
-                            dres = page.evaluate(
+                    page = context.pages[0] if context.pages else context.new_page()
+                    seen_job_ids: set[str] = set()
+                    for geo in geos[:4]:
+                        geo_id = str(geo.get("geo_id") or "")
+                        for query in queries[:3]:
+                            time.sleep(LINKEDIN_SEARCH_DELAY_S)
+                            search_url = (
+                                "https://www.linkedin.com/voyager/api/voyagerJobsDashJobCards"
+                                f"?decorationId=com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-220"
+                                f"&count=15&q=jobSearch&query=(origin:JOB_SEARCH_PAGE_JOB_FILTER,"
+                                f"keywords:{query},locationUnion:(geoId:{geo_id}),"
+                                f"selectedFilters:(timePostedRange:List({f_tpr})),spellCorrectionEnabled:true)"
+                            )
+                            res = page.evaluate(
                                 """async (url) => {
                                     const m = document.cookie.match(/JSESSIONID="([^"]+)"/);
                                     const csrf = m ? m[1] : '';
@@ -320,74 +303,104 @@ def _fetch_linkedin_source(
                                     });
                                     return {status: r.status, text: await r.text()};
                                 }""",
-                                detail_url,
+                                search_url,
                             )
-                            if dres.get("status") == 429:
-                                logger.warning("LinkedIn HTTP 429 on detail; backing off %.1fs.", LINKEDIN_429_BACKOFF_S)
+                            if res.get("status") == 429:
+                                logger.warning("LinkedIn HTTP 429 on search; backing off %.1fs.", LINKEDIN_429_BACKOFF_S)
                                 time.sleep(LINKEDIN_429_BACKOFF_S)
-                                break
-                            if dres.get("status") != 200:
                                 continue
-                            try:
-                                data = json.loads(dres.get("text") or "{}")
-                            except json.JSONDecodeError:
+                            if res.get("status") != 200:
                                 continue
 
-                            title = str(data.get("title") or "").strip()
-                            company = str(
-                                (data.get("companyDetails") or {})
-                                .get("com.linkedin.voyager.deco.jobs.web.shared.WebCompactJobPostingCompany", {})
-                                .get("companyResolutionResult", {})
-                                .get("name")
-                                or data.get("companyName")
-                                or ""
-                            ).strip()
-                            if not title or not company:
-                                continue
+                            job_ids = re.findall(r"urn:li:fsd_jobPosting:(\d+)", res.get("text") or "")
+                            for jid in dict.fromkeys(job_ids):
+                                if jid in seen_job_ids:
+                                    continue
+                                seen_job_ids.add(jid)
+                                time.sleep(LINKEDIN_DETAIL_DELAY_S)
+                                detail_url = f"https://www.linkedin.com/voyager/api/jobs/jobPostings/{jid}"
+                                dres = page.evaluate(
+                                    """async (url) => {
+                                        const m = document.cookie.match(/JSESSIONID="([^"]+)"/);
+                                        const csrf = m ? m[1] : '';
+                                        const r = await fetch(url, {
+                                            headers: {'csrf-token': csrf, 'x-restli-protocol-version': '2.0.0'}
+                                        });
+                                        return {status: r.status, text: await r.text()};
+                                    }""",
+                                    detail_url,
+                                )
+                                if dres.get("status") == 429:
+                                    logger.warning("LinkedIn HTTP 429 on detail; backing off %.1fs.", LINKEDIN_429_BACKOFF_S)
+                                    time.sleep(LINKEDIN_429_BACKOFF_S)
+                                    break
+                                if dres.get("status") != 200:
+                                    continue
+                                try:
+                                    data = json.loads(dres.get("text") or "{}")
+                                except json.JSONDecodeError:
+                                    continue
 
-                            # Record & skip if LinkedIn says already applied
-                            if (data.get("applyingInfo") or {}).get("applied") is True:
-                                stats["linkedin_applied_recorded"] += 1
-                                if not dry_run:
-                                    ledger.record_linkedin_applied(company, title, root=root)
-                                continue
+                                title = str(data.get("title") or "").strip()
+                                company = str(
+                                    (data.get("companyDetails") or {})
+                                    .get("com.linkedin.voyager.deco.jobs.web.shared.WebCompactJobPostingCompany", {})
+                                    .get("companyResolutionResult", {})
+                                    .get("name")
+                                    or data.get("companyName")
+                                    or ""
+                                ).strip()
+                                if not title or not company:
+                                    continue
 
-                            # Repost guard using originalListedAt
-                            orig_ts = _parse_ts(data.get("originalListedAt") or data.get("listedAt"))
-                            if orig_ts > 0 and (now_ts - orig_ts) / 3600.0 > max_repost_age_hours:
-                                stats["repost_dropped"] += 1
-                                continue
+                                # Record & skip if LinkedIn says already applied
+                                if (data.get("applyingInfo") or {}).get("applied") is True:
+                                    stats["linkedin_applied_recorded"] += 1
+                                    if not dry_run:
+                                        ledger.record_linkedin_applied(company, title, root=root)
+                                    continue
 
-                            jd_text = _clean_html(str((data.get("description") or {}).get("text") or ""))
-                            apply_url = str(
-                                (data.get("applyMethod") or {})
-                                .get("com.linkedin.voyager.jobs.OffsiteApply", {})
-                                .get("companyApplyUrl")
-                                or f"https://www.linkedin.com/jobs/view/{jid}/"
-                            ).strip()
-                            location = str(data.get("formattedLocation") or geo.get("name") or "")
+                                # Repost guard using originalListedAt
+                                orig_ts = _parse_ts(data.get("originalListedAt") or data.get("listedAt"))
+                                if orig_ts > 0 and (now_ts - orig_ts) / 3600.0 > max_repost_age_hours:
+                                    stats["repost_dropped"] += 1
+                                    continue
 
-                            candidates.append(
-                                {
-                                    "company": company,
-                                    "role": title,
-                                    "url": apply_url,
-                                    "linkedin_url": f"https://www.linkedin.com/jobs/view/{jid}/",
-                                    "location": location,
-                                    "pay": _extract_pay(jd_text),
-                                    "work_model": _infer_work_model(location, jd_text),
-                                    "ats_type": world.detect_ats_type(apply_url),
-                                    "jd_text": jd_text,
-                                    "source": "linkedin",
-                                    "posted_at": _ts_to_iso(orig_ts),
-                                    "_posted_ts": orig_ts,
-                                }
-                            )
-                            stats["fetched"] += 1
-            finally:
-                context.close()
+                                jd_text = _clean_html(str((data.get("description") or {}).get("text") or ""))
+                                apply_url = str(
+                                    (data.get("applyMethod") or {})
+                                    .get("com.linkedin.voyager.jobs.OffsiteApply", {})
+                                    .get("companyApplyUrl")
+                                    or f"https://www.linkedin.com/jobs/view/{jid}/"
+                                ).strip()
+                                location = str(data.get("formattedLocation") or geo.get("name") or "")
+
+                                candidates.append(
+                                    {
+                                        "company": company,
+                                        "role": title,
+                                        "url": apply_url,
+                                        "linkedin_url": f"https://www.linkedin.com/jobs/view/{jid}/",
+                                        "location": location,
+                                        "pay": _extract_pay(jd_text),
+                                        "work_model": _infer_work_model(location, jd_text),
+                                        "ats_type": world.detect_ats_type(apply_url),
+                                        "jd_text": jd_text,
+                                        "source": "linkedin",
+                                        "posted_at": _ts_to_iso(orig_ts),
+                                        "_posted_ts": orig_ts,
+                                    }
+                                )
+                                stats["fetched"] += 1
+                finally:
+                    context.close()
+    except ChromeProfileBusyError as exc:
+        stats["status"] = "profile_locked"
+        stats["warning"] = str(exc)
+        logger.warning("%s; skipping LinkedIn and continuing with Sources B & C.", exc)
     except Exception as exc:
         stats["status"] = f"warning ({type(exc).__name__})"
+        stats["warning"] = f"LinkedIn error: {type(exc).__name__}: {exc}"
         logger.warning("LinkedIn source encountered an error (%s: %s); continuing with Sources B & C.", type(exc).__name__, exc)
 
     return candidates, stats
@@ -944,6 +957,8 @@ def run_searcher(
             f"- **ATS Boards (Source C):** {ats_stats.get('fetched', 0)} fetched ({ats_stats.get('boards_ok', 0)} ok, {ats_stats.get('boards_failed', 0)} failed)",
             f"- **Funnel:** Raw {raw_total} -> Unique Companies {deduped_total} -> Ledger Skipped {len(ledger_skipped)} -> Queued {len(created)}",
         ]
+        if li_stats.get("warning"):
+            summary_lines.extend(["", "## LinkedIn Session Notice", f"- {li_stats['warning']}"])
         if error_message:
             summary_lines.extend(["", "## Error", f"- {error_message}"])
         elif created:

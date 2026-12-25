@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
+import tempfile
+import time
 from pathlib import Path
 from typing import Any, Literal, Optional
 
@@ -14,9 +18,16 @@ from pydantic import BaseModel, Field
 from engine import world
 from engine.agents.filter import run_filter
 from engine.agents.searcher import run_searcher
+from engine.auth_linkedin import (
+    ChromeProfileBusyError,
+    chrome_profile_lock,
+    resolve_chrome_profile_dir,
+)
 
 _searcher_lock = threading.Lock()
 _filter_lock = threading.Lock()
+_linkedin_auth_lock = threading.Lock()
+_linkedin_auth_proc: Optional[subprocess.Popen[Any]] = None
 
 UI_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = UI_DIR / "assets"
@@ -149,6 +160,81 @@ def api_run_searcher(
         return {"status": "already_running", "region": req.region}
     background_tasks.add_task(_run_searcher_background, req.region, req.limit, req.dry_run)
     return {"status": "started", "region": req.region, "limit": req.limit, "dry_run": req.dry_run}
+
+
+@app.post("/api/agents/searcher/relogin")
+def api_relogin_linkedin() -> dict[str, Any]:
+    """Launch `python -m engine.auth_linkedin` so the user can sign in to LinkedIn in Chrome."""
+    global _linkedin_auth_proc
+    with _linkedin_auth_lock:
+        if _linkedin_auth_proc is not None and _linkedin_auth_proc.poll() is None:
+            return {"status": "already_running", "pid": _linkedin_auth_proc.pid}
+
+        profile_dir = resolve_chrome_profile_dir(root=world.BASE_DIR)
+        try:
+            with chrome_profile_lock(profile_dir):
+                pass
+        except ChromeProfileBusyError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+        status_handle = tempfile.NamedTemporaryFile(
+            prefix="aivillage_linkedin_",
+            suffix=".status",
+            delete=False,
+        )
+        status_path = Path(status_handle.name)
+        status_handle.close()
+
+        try:
+            _linkedin_auth_proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "engine.auth_linkedin",
+                    "--status-file",
+                    str(status_path),
+                ],
+                cwd=str(world.BASE_DIR),
+            )
+        except OSError as exc:
+            status_path.unlink(missing_ok=True)
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to launch LinkedIn login: {exc}",
+            ) from exc
+
+        deadline = time.monotonic() + 10.0
+        status: str = ""
+        while time.monotonic() < deadline:
+            status = Path(status_path).read_text(encoding="utf-8").strip() if Path(status_path).exists() else ""
+            if status:
+                break
+            if _linkedin_auth_proc.poll() is not None:
+                status = f"error: login process exited with code {_linkedin_auth_proc.returncode}"
+                break
+            time.sleep(0.05)
+
+        if status.startswith("busy:"):
+            Path(status_path).unlink(missing_ok=True)
+            raise HTTPException(status_code=409, detail=status.removeprefix("busy: ").strip())
+        if status.startswith("error:"):
+            Path(status_path).unlink(missing_ok=True)
+            raise HTTPException(status_code=500, detail=status.removeprefix("error: ").strip())
+        if status != "started":
+            Path(status_path).unlink(missing_ok=True)
+            if _linkedin_auth_proc.poll() is None:
+                _linkedin_auth_proc.terminate()
+                try:
+                    _linkedin_auth_proc.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    _linkedin_auth_proc.kill()
+                    _linkedin_auth_proc.wait()
+            raise HTTPException(
+                status_code=504,
+                detail="LinkedIn login did not confirm Chrome startup within 10 seconds.",
+            )
+        Path(status_path).unlink(missing_ok=True)
+        return {"status": "started", "pid": _linkedin_auth_proc.pid}
 
 
 @app.post("/api/agents/filter/run")
