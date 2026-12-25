@@ -1,0 +1,72 @@
+{
+  "full_name": "Prakhar Jain",
+  "headline": "Senior Full-Stack / Mobile / Frontend Engineer",
+  "email": "you@example.com",
+  "phone": "+1-555-000-0000",
+  "location": "Harrison, NJ",
+  "resume_header_city": "New York, NY",
+  "open_to_relocation": true,
+  "relocation_scope": "Anywhere in the US",
+  "jobsearch_root": "/Users/prakhar/Documents/JobSearch",
+  "linkedin_url": "https://www.linkedin.com/in/prakhar28/",
+  "github_url": "https://github.com/prakhar28",
+  "portfolio_url": "",
+  "work_authorization": "Authorized to work in the United States (sponsorship required)",
+  "requires_sponsorship": true,
+  "visa_status": "Requires sponsorship (leave exact form selection to Prakhar)",
+  "years_of_experience": 7,
+  "core_stack": [
+    "React",
+    "React Native",
+    "TypeScript",
+    "Next.js",
+    "Node.js",
+    "Java",
+    "Spring Boot",
+    "Python",
+    "PostgreSQL"
+  ],
+  "applied_ai_stack": [
+    "LLMs",
+    "MCP",
+    "RAG",
+    "Gemini",
+    "LangChain",
+    "LangGraph",
+    "LLM Evaluation"
+  ],
+  "target_roles": [
+    "Senior Full-Stack Engineer",
+    "Senior Frontend Engineer (React / Next.js)",
+    "Senior React Native / Mobile Engineer",
+    "Applied AI / Product Engineer"
+  ],
+  "preferred_locations": [
+    "New York, NY",
+    "New Jersey",
+    "Greater Boston",
+    "Greater Philadelphia",
+    "DC-Baltimore",
+    "Atlanta",
+    "Miami-Fort Lauderdale",
+    "US Remote",
+    "Open to US relocation (West Coast / SF / Seattle / LA / Austin)"
+  ],
+  "min_salary": 150000,
+  "education": [
+    {
+      "institution": "Seattle University",
+      "degree": "M.S.",
+      "field": "Computer Science",
+      "graduation_year": 2024,
+      "location": "Seattle, WA",
+      "gpa": ""
+    }
+  ],
+  "common_answers": {
+    "why_this_company": "Draft per role from verified bullets in /Users/prakhar/Documents/JobSearch/library/bullets.yaml and RULES.md.",
+    "relocation": "Based in Harrison, NJ (NYC metro) and open to relocating anywhere in the US.",
+    "start_date": "2 weeks notice",
+    "work_authorization": "Leave work-authorization and sponsorship dropdowns/questions for Prakhar to answer directly."
+  }
+}

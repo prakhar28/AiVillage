@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <title>AiVillage — 16-Bit Roman RPG Mission Control</title>
+  <title>AiVillage — Job Application Village Mission Control</title>
   <style>
     :root {
       color-scheme: dark;
@@ -29,6 +29,7 @@
       --azure: #5cb8e4;
       --violet: #b68ef0;
       --crimson: #e06469;
+      --teal: #4fd1c5;
 
       --scrollbar-thumb: #6f563a;
       --scrollbar-track: #1a140f;
@@ -110,7 +111,7 @@
 
     .hud-bar {
       pointer-events: auto;
-      width: min(1420px, 100%);
+      width: min(1480px, 100%);
       background: var(--bg-panel);
       border: 2px solid var(--border-brass);
       box-shadow:
@@ -127,14 +128,14 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 7px 12px;
     }
 
     .hud-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
 
     .crest {
@@ -173,21 +174,21 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .q-pill {
       appearance: none;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
+      gap: 5px;
+      padding: 4px 8px;
       border-radius: 5px;
       background: rgba(14, 11, 8, 0.68);
       border: 1px solid var(--border-brass-dim);
       color: var(--text-warm);
       font-family: var(--font-pixel);
-      font-size: 11px;
+      font-size: 10.5px;
       cursor: pointer;
       transition: border-color 120ms ease, background-color 120ms ease, transform 90ms ease;
     }
@@ -204,9 +205,12 @@
       border-radius: 2px;
     }
     .q-dot-backlog { background: var(--azure); }
-    .q-dot-in-progress { background: var(--violet); }
-    .q-dot-review { background: var(--gold); }
-    .q-dot-approved { background: var(--olive); }
+    .q-dot-filtered { background: var(--gold); }
+    .q-dot-tailored { background: var(--violet); }
+    .q-dot-ready { background: var(--olive); }
+    .q-dot-applied { background: var(--teal); }
+    .q-dot-interview { background: var(--terracotta); }
+    .q-dot-rejected { background: var(--crimson); }
 
     .q-count {
       font-weight: 800;
@@ -297,7 +301,7 @@
       color: #fff2f2;
     }
 
-    /* Collapsible Manual Override Drawer */
+    /* Collapsible Manual Override Job Bar */
     .hud-override-wrap {
       border-top: 1px solid var(--border-brass-dim);
       padding: 9px 12px 10px;
@@ -310,12 +314,12 @@
 
     .override-form {
       display: grid;
-      grid-template-columns: auto minmax(220px, 1.6fr) minmax(180px, 1fr) auto;
+      grid-template-columns: auto minmax(260px, 2fr) minmax(130px, 0.8fr) minmax(150px, 0.9fr) auto;
       gap: 8px;
       align-items: center;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1040px) {
       .override-form {
         grid-template-columns: 1fr;
       }
@@ -374,7 +378,6 @@
       display: none;
     }
 
-    /* Empty character layer ready for future sprites (1/12th room height) */
     .characters-layer {
       position: absolute;
       inset: 0;
@@ -441,7 +444,6 @@
       z-index: 14;
     }
 
-    /* Invisible Interactive Hotspots (Overworld Doorways + Interior Desk/Exit) */
     .stage-hotspot {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -506,10 +508,7 @@
       z-index: 25;
     }
 
-    /* Larger tooltip inside the 2720px scaled overworld canvas */
-    .map-stage .hotspot-tooltip {
-      font-size: 16px;
-    }
+    .map-stage .hotspot-tooltip { font-size: 16px; }
 
     .stage-hotspot:hover .hotspot-tooltip,
     .stage-hotspot:focus-visible .hotspot-tooltip {
@@ -524,12 +523,9 @@
       color: var(--text-warm);
       margin-top: 2px;
     }
+    .map-stage .hotspot-tooltip-sub { font-size: 12px; }
 
-    .map-stage .hotspot-tooltip-sub {
-      font-size: 12px;
-    }
-
-    /* Floating Pixel-Style Roof Status Badges (4 Assigned Agent Houses) */
+    /* Floating Pixel-Style Roof Status Badges (5 Assigned Agent Houses) */
     .roof-badge {
       position: absolute;
       transform: translate(-50%, -100%);
@@ -562,10 +558,11 @@
       text-transform: uppercase;
     }
 
-    .roof-badge[data-agent="scout"] .roof-badge-name { color: var(--azure); }
-    .roof-badge[data-agent="writer"] .roof-badge-name { color: var(--violet); }
-    .roof-badge[data-agent="editor"] .roof-badge-name { color: var(--gold); }
-    .roof-badge[data-agent="designer"] .roof-badge-name { color: var(--olive); }
+    .roof-badge[data-agent="searcher"] .roof-badge-name { color: var(--azure); }
+    .roof-badge[data-agent="filter"] .roof-badge-name { color: var(--gold); }
+    .roof-badge[data-agent="tailor"] .roof-badge-name { color: var(--violet); }
+    .roof-badge[data-agent="applier"] .roof-badge-name { color: var(--olive); }
+    .roof-badge[data-agent="tracker"] .roof-badge-name { color: var(--terracotta); }
 
     .roof-status-pill {
       display: inline-flex;
@@ -608,7 +605,7 @@
       box-shadow: 0 0 8px var(--gold);
     }
 
-    /* Calibration Grid & Labels (works in both Overworld & Interior) */
+    /* Calibration Grid & Labels */
     .calibration-grid {
       position: absolute;
       inset: 0;
@@ -617,9 +614,7 @@
       z-index: 15;
     }
 
-    body.is-calibrating .calibration-grid {
-      display: block;
-    }
+    body.is-calibrating .calibration-grid { display: block; }
 
     body.is-calibrating .stage-hotspot {
       background: rgba(56, 189, 248, 0.26);
@@ -655,13 +650,8 @@
       pointer-events: none;
     }
 
-    .map-stage .cal-label {
-      font-size: 13px;
-    }
-
-    body.is-calibrating .cal-label {
-      display: block;
-    }
+    .map-stage .cal-label { font-size: 13px; }
+    body.is-calibrating .cal-label { display: block; }
 
     /* Bottom Overlays */
     .map-controls {
@@ -706,9 +696,7 @@
       color: #e0f2fe;
     }
 
-    body.is-calibrating .calibrate-bar {
-      display: flex;
-    }
+    body.is-calibrating .calibrate-bar { display: flex; }
 
     .legend-hint {
       position: fixed;
@@ -725,9 +713,7 @@
       pointer-events: none;
     }
 
-    body.is-calibrating .legend-hint {
-      display: none;
-    }
+    body.is-calibrating .legend-hint { display: none; }
 
     /* =====================================================================
        SCENE 2: FULL-BLEED 16:9 WALKABLE INTERIOR VIEW
@@ -738,7 +724,6 @@
       place-items: center;
     }
 
-    /* Full-bleed crisp 16:9 container filling the viewport cleanly */
     .room-stage-16x9 {
       position: relative;
       width: min(100vw, calc(100vh * 16 / 9));
@@ -759,10 +744,7 @@
       user-select: none;
       pointer-events: none;
     }
-
-    .room-bg-img[hidden] {
-      display: none;
-    }
+    .room-bg-img[hidden] { display: none; }
 
     .vacant-canvas {
       display: block;
@@ -771,12 +753,8 @@
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
+    .vacant-canvas[hidden] { display: none; }
 
-    .vacant-canvas[hidden] {
-      display: none;
-    }
-
-    /* Subtle floating room badge & actions at bottom right of interior */
     .interior-hud-controls {
       position: fixed;
       right: 14px;
@@ -801,7 +779,6 @@
       clip-path: inset(50%);
     }
 
-    /* Subtle interactive beacon on the desk & exit door so users immediately notice them */
     .hotspot-beacon {
       position: absolute;
       top: -12px;
@@ -828,7 +805,6 @@
       color: #c3f5bc;
     }
 
-    /* Vacant room centered plaque overlay */
     .vacant-overlay-card {
       position: absolute;
       left: 50%;
@@ -843,18 +819,13 @@
       box-shadow: 0 0 0 2px var(--border-dark), 0 18px 42px rgba(0, 0, 0, 0.75);
       text-align: center;
     }
-
-    .vacant-overlay-card[hidden] {
-      display: none;
-    }
-
+    .vacant-overlay-card[hidden] { display: none; }
     .vacant-overlay-card h2 {
       margin: 0 0 8px;
       font-family: var(--font-pixel);
       font-size: 16px;
       color: var(--gold);
     }
-
     .vacant-overlay-card p {
       margin: 0;
       font-size: 13px;
@@ -863,37 +834,25 @@
     }
 
     /* =====================================================================
-       SIDE RPG DESK / TOWN HALL DRAWER (OVERLAYS FULL-BLEED INTERIOR)
+       SIDE RPG DESK / TOWN HALL DRAWER
        ===================================================================== */
     .rpg-drawer {
       position: fixed;
       top: 122px;
       right: 14px;
       bottom: 64px;
-      width: min(480px, calc(100vw - 28px));
+      width: min(520px, calc(100vw - 28px));
       z-index: 46;
       background: rgba(25, 19, 14, 0.96);
       border: 2px solid var(--border-brass);
-      box-shadow:
-        0 0 0 2px var(--border-dark),
-        0 18px 48px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 0 0 2px var(--border-dark), 0 18px 48px rgba(0, 0, 0, 0.78);
       border-radius: 10px;
       backdrop-filter: blur(10px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      transform: translateX(0);
-      opacity: 1;
-      transition: transform 180ms ease, opacity 180ms ease;
     }
-
-    .rpg-drawer[hidden] {
-      display: none;
-    }
-
-    .hud-bar.is-collapsed ~ .interior-drawer-anchor {
-      top: 66px;
-    }
+    .rpg-drawer[hidden] { display: none; }
 
     .drawer-header {
       display: flex;
@@ -931,20 +890,20 @@
 
     .rpg-stat-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 7px;
     }
 
     .rpg-stat-card {
       background: #130f0b;
       border: 1px solid var(--border-brass-dim);
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 7px 9px;
     }
 
     .rpg-stat-label {
       font-family: var(--font-pixel);
-      font-size: 10px;
+      font-size: 9.5px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
@@ -986,7 +945,6 @@
       word-break: break-word;
     }
 
-    /* Town Hall Tabs & Queue Cards */
     .stage-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -1027,10 +985,7 @@
       flex-direction: column;
       gap: 6px;
     }
-
-    .task-card:hover {
-      border-color: var(--border-brass);
-    }
+    .task-card:hover { border-color: var(--border-brass); }
 
     .task-topic-btn {
       appearance: none;
@@ -1044,7 +999,6 @@
       color: var(--text-cream);
       cursor: pointer;
     }
-
     .task-topic-btn:hover { color: var(--gold); }
 
     .task-meta-row {
@@ -1061,6 +1015,12 @@
       background: rgba(201, 151, 76, 0.14);
       border: 1px solid rgba(201, 151, 76, 0.3);
       color: var(--text-warm);
+    }
+
+    .mini-tag-ats {
+      background: rgba(115, 184, 104, 0.16);
+      border-color: rgba(115, 184, 104, 0.45);
+      color: var(--olive);
     }
 
     .mini-tag-override {
@@ -1094,7 +1054,7 @@
       color: var(--text-muted);
     }
 
-    /* Native Modal Dialog for Story Bundle Inspection */
+    /* Native Modal Dialog for Job Bundle Inspection */
     dialog {
       border: 2px solid var(--border-brass);
       border-radius: 10px;
@@ -1110,11 +1070,7 @@
       display: flex;
       flex-direction: column;
     }
-
-    dialog:modal {
-      overscroll-behavior: contain;
-    }
-
+    dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop {
       background: rgba(8, 6, 4, 0.76);
       backdrop-filter: blur(4px);
@@ -1164,35 +1120,47 @@
           <div class="crest" aria-hidden="true">AV</div>
           <div>
             <h1 class="hud-title">AiVillage</h1>
-            <div class="hud-sub" id="hudLocation">Overworld · Roman Quarter</div>
+            <div class="hud-sub" id="hudLocation">Job Application Village · Roman Quarter</div>
           </div>
         </div>
 
-        <div class="queue-pills" aria-label="Live Queue Counts">
+        <div class="queue-pills" aria-label="Live Job Pipeline Counts">
           <button type="button" class="q-pill" data-open-stage="backlog" title="Open Backlog in Town Hall">
             <span class="q-dot q-dot-backlog" aria-hidden="true"></span>
-            Backlog <span class="q-count" id="hudCountBacklog">0</span>
+            Backlog <span class="q-count" id="hudCount-backlog">0</span>
           </button>
-          <button type="button" class="q-pill" data-open-stage="in-progress" title="Open In-Progress in Town Hall">
-            <span class="q-dot q-dot-in-progress" aria-hidden="true"></span>
-            In-Progress <span class="q-count" id="hudCountInProgress">0</span>
+          <button type="button" class="q-pill" data-open-stage="filtered" title="Open Filtered in Town Hall">
+            <span class="q-dot q-dot-filtered" aria-hidden="true"></span>
+            Filtered <span class="q-count" id="hudCount-filtered">0</span>
           </button>
-          <button type="button" class="q-pill" data-open-stage="review" title="Open Review Queue in Town Hall">
-            <span class="q-dot q-dot-review" aria-hidden="true"></span>
-            Review <span class="q-count" id="hudCountReview">0</span>
+          <button type="button" class="q-pill" data-open-stage="tailored" title="Open Tailored in Town Hall">
+            <span class="q-dot q-dot-tailored" aria-hidden="true"></span>
+            Tailored <span class="q-count" id="hudCount-tailored">0</span>
           </button>
-          <button type="button" class="q-pill" data-open-stage="approved" title="Open Approved in Town Hall">
-            <span class="q-dot q-dot-approved" aria-hidden="true"></span>
-            Approved <span class="q-count" id="hudCountApproved">0</span>
+          <button type="button" class="q-pill" data-open-stage="ready" title="Open Ready Queue in Town Hall">
+            <span class="q-dot q-dot-ready" aria-hidden="true"></span>
+            Ready <span class="q-count" id="hudCount-ready">0</span>
+          </button>
+          <button type="button" class="q-pill" data-open-stage="applied" title="Open Applied in Town Hall">
+            <span class="q-dot q-dot-applied" aria-hidden="true"></span>
+            Applied <span class="q-count" id="hudCount-applied">0</span>
+          </button>
+          <button type="button" class="q-pill" data-open-stage="interview" title="Open Interview in Town Hall">
+            <span class="q-dot q-dot-interview" aria-hidden="true"></span>
+            Interview <span class="q-count" id="hudCount-interview">0</span>
+          </button>
+          <button type="button" class="q-pill" data-open-stage="rejected" title="Open Rejected in Town Hall">
+            <span class="q-dot q-dot-rejected" aria-hidden="true"></span>
+            Rejected <span class="q-count" id="hudCount-rejected">0</span>
           </button>
         </div>
 
         <div class="hud-actions">
-          <span class="seal-badge" title="Hard architectural rule: no publish/posting functions exist in engine/">
-            NO AUTO-PUBLISH
+          <span class="seal-badge" title="Hard guardrail: no_auto_submit: true, max 25 applications/day">
+            NO AUTO-SUBMIT
           </span>
           <span class="budget-chip" id="hudBudget">
-            Budget <strong>$0.00 / $1.00</strong>
+            Budget <strong>$0.00 / $2.00</strong>
           </span>
           <button type="button" class="rpg-btn" id="calibrateBtn" aria-pressed="false">Calibrate Hotspots</button>
           <button type="button" class="rpg-btn" id="hudToggleBtn" aria-expanded="true">Hide Bar ▲</button>
@@ -1201,25 +1169,34 @@
 
       <div class="hud-override-wrap" id="hudOverrideWrap">
         <form class="override-form" id="overrideForm">
-          <span class="override-tag">Manual Override</span>
-          <input
-            type="text"
-            id="overrideTopic"
-            name="topic"
-            class="rpg-input"
-            placeholder="Bypass Scout: enter story topic to drop straight into world/tasks/backlog/..."
-            required
-            maxlength="240"
-            aria-label="Manual override story topic"
-          >
+          <span class="override-tag">Manual Job URL</span>
           <input
             type="url"
             id="overrideUrl"
             name="url"
             class="rpg-input"
-            placeholder="Optional source URL (https://...)"
+            placeholder="Paste a job URL (Greenhouse / Lever / Ashby / LinkedIn) to bypass Searcher..."
+            required
             maxlength="2048"
-            aria-label="Optional source URL"
+            aria-label="Job URL to bypass Searcher"
+          >
+          <input
+            type="text"
+            id="overrideCompany"
+            name="company"
+            class="rpg-input"
+            placeholder="Company (optional)"
+            maxlength="160"
+            aria-label="Optional company name"
+          >
+          <input
+            type="text"
+            id="overrideRole"
+            name="role"
+            class="rpg-input"
+            placeholder="Role title (optional)"
+            maxlength="200"
+            aria-label="Optional role title"
           >
           <button type="submit" class="rpg-btn rpg-btn-gold" id="overrideSubmitBtn">+ Drop to Backlog</button>
         </form>
@@ -1246,7 +1223,7 @@
     </div>
 
     <div class="legend-hint">
-      Scroll to zoom · Drag to pan · Click any doorway to enter
+      Scroll to zoom · Drag to pan · Click any doorway to enter (5 Agent Houses + Town Hall)
     </div>
 
     <div class="map-controls" aria-label="Map Viewport Controls">
@@ -1263,21 +1240,13 @@
     <h2 class="interior-focus-heading" id="interiorTitle" tabindex="-1">Building Interior</h2>
 
     <div class="room-stage-16x9" id="roomStage">
-      <img
-        src=""
-        alt=""
-        class="room-bg-img"
-        id="interiorBgImg"
-        draggable="false"
-      >
+      <img src="" alt="" class="room-bg-img" id="interiorBgImg" draggable="false">
       <canvas class="vacant-canvas" id="vacantCanvas" width="320" height="180" hidden></canvas>
 
-      <!-- Empty character layer ready for future sprites at 1/12th room height -->
       <div class="characters-layer" id="interiorCharactersLayer" aria-hidden="true"></div>
       <svg class="calibration-grid" id="interiorCalGrid" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="hotspot-layer" id="interiorHotspotLayer"></div>
 
-      <!-- Vacant House Message Plaque -->
       <div class="vacant-overlay-card" id="vacantOverlayCard" hidden>
         <h2>Unassigned house — ready for a future agent.</h2>
         <p id="vacantOverlaySub">
@@ -1286,8 +1255,8 @@
       </div>
     </div>
 
-    <!-- Retro RPG Side Drawer (opened by clicking the Desk Hotspot or Toggle button) -->
-    <aside class="rpg-drawer" id="rpgDrawer" hidden aria-label="Desk and Review Queue Drawer">
+    <!-- Retro RPG Side Drawer -->
+    <aside class="rpg-drawer" id="rpgDrawer" hidden aria-label="Desk and Job Pipeline Drawer">
       <div class="drawer-header">
         <div>
           <h3 class="drawer-title" id="drawerTitle">Desk Ledger</h3>
@@ -1319,10 +1288,10 @@
     <button type="button" class="rpg-btn" id="resetHotspotsBtn">Reset Defaults</button>
   </div>
 
-  <!-- Native Modal Dialog for Story Bundle Inspection -->
+  <!-- Native Modal Dialog for Job Bundle Inspection -->
   <dialog id="taskDialog" closedby="any" aria-labelledby="taskDialogTitle">
     <div class="dialog-header">
-      <h1 class="dialog-title" id="taskDialogTitle">Story Bundle</h1>
+      <h1 class="dialog-title" id="taskDialogTitle">Job Bundle</h1>
       <form method="dialog">
         <button type="submit" class="rpg-btn" autofocus>Close</button>
       </form>
@@ -1339,67 +1308,88 @@
     (() => {
       const MAP_NATURAL_W = 2720;
       const MAP_NATURAL_H = 1530;
-      const STORAGE_KEY = "aivillage_hotspot_calibration_v2";
+      const STORAGE_KEY = "aivillage_hotspot_calibration_v3";
+      const ACTIVE_PIPELINE_STAGES = [
+        "backlog",
+        "filtered",
+        "tailored",
+        "ready",
+        "applied",
+        "interview",
+        "rejected"
+      ];
 
-      // Verified overworld doorway + interior desk & bottom-door coordinates
+      // 5 Assigned Job Application Agent Houses + Town Hall + 5 Vacant Houses
       const DEFAULT_BUILDINGS = [
         {
           id: "town_hall",
           kind: "town_hall",
           name: "Grand Colonnaded Town Hall",
-          subtitle: "Daily Brief & Review Queue",
+          subtitle: "Job Pipeline Council · Ready & Applied Queues",
           x: 49.9, y: 26.2, w: 6.4, h: 9.4,
           interiorImg: "/assets/interior_town_hall.jpg",
           desk: { x: 50.0, y: 26.2, w: 12.2, h: 10.5, label: "Council Dais Desk" },
           exit: { x: 50.0, y: 93.8, w: 8.0, h: 12.2 }
         },
         {
-          id: "scout",
+          id: "searcher",
           kind: "agent",
-          agent: "scout",
-          name: "Scout's House",
-          subtitle: "Observatory & Cartography · RSS / HN Intake",
+          agent: "searcher",
+          name: "Searcher's House",
+          subtitle: "North-West Observatory · Job Board Discovery",
           x: 20.6, y: 25.5, w: 4.6, h: 7.8,
           roofX: 20.6, roofY: 11.2,
           interiorImg: "/assets/interior_scout.jpg",
-          desk: { x: 37.0, y: 34.8, w: 11.8, h: 12.2, label: "Scout's Desk" },
+          desk: { x: 37.0, y: 34.8, w: 11.8, h: 12.2, label: "Searcher's Map Desk" },
           exit: { x: 49.9, y: 89.2, w: 8.4, h: 14.2 }
         },
         {
-          id: "designer",
+          id: "filter",
           kind: "agent",
-          agent: "designer",
-          name: "Designer's House",
-          subtitle: "Artisan Atelier · Slide Rendering",
-          x: 79.3, y: 23.6, w: 4.6, h: 7.8,
-          roofX: 79.3, roofY: 9.0,
-          interiorImg: "/assets/interior_designer.jpg",
-          desk: { x: 58.1, y: 34.8, w: 12.4, h: 12.5, label: "Designer's Drafting Desk" },
-          exit: { x: 49.9, y: 89.0, w: 8.6, h: 14.5 }
-        },
-        {
-          id: "writer",
-          kind: "agent",
-          agent: "writer",
-          name: "Writer's House",
-          subtitle: "West Plaza Scriptorium · Story Drafting",
+          agent: "filter",
+          name: "Filter's House",
+          subtitle: "West Plaza Hall of Scales · Hard Rules & Fit Scoring",
           x: 23.8, y: 52.8, w: 4.6, h: 7.8,
           roofX: 24.3, roofY: 35.8,
+          interiorImg: "/assets/interior_editor.jpg",
+          desk: { x: 50.0, y: 34.4, w: 15.0, h: 13.2, label: "Filter's Judgement Desk" },
+          exit: { x: 50.0, y: 90.2, w: 7.4, h: 13.5 }
+        },
+        {
+          id: "tailor",
+          kind: "agent",
+          agent: "tailor",
+          name: "Tailor's House",
+          subtitle: "East Plaza Scriptorium · Verified Resume Tailoring",
+          x: 74.6, y: 52.8, w: 4.6, h: 7.8,
+          roofX: 75.8, roofY: 35.8,
           interiorImg: "/assets/interior_writer.jpg",
-          desk: { x: 50.0, y: 39.2, w: 14.2, h: 13.6, label: "Writer's Scriptorium Desk" },
+          desk: { x: 50.0, y: 39.2, w: 14.2, h: 13.6, label: "Tailor's Scriptorium Desk" },
           exit: { x: 50.0, y: 92.8, w: 6.8, h: 13.0 }
         },
         {
-          id: "editor",
+          id: "applier",
           kind: "agent",
-          agent: "editor",
-          name: "Editor's House",
-          subtitle: "East Plaza Study · Critique & Loop Gate",
-          x: 74.6, y: 52.8, w: 4.6, h: 7.8,
-          roofX: 75.8, roofY: 35.8,
-          interiorImg: "/assets/interior_editor.jpg",
-          desk: { x: 50.0, y: 34.4, w: 15.0, h: 13.2, label: "Editor's Judgement Desk" },
-          exit: { x: 50.0, y: 90.2, w: 7.4, h: 13.5 }
+          agent: "applier",
+          name: "Applier's House",
+          subtitle: "North-East Atelier · ATS Form Prep (No Auto-Submit)",
+          x: 79.3, y: 23.6, w: 4.6, h: 7.8,
+          roofX: 79.3, roofY: 9.0,
+          interiorImg: "/assets/interior_designer.jpg",
+          desk: { x: 58.1, y: 34.8, w: 12.4, h: 12.5, label: "Applier's Drafting Desk" },
+          exit: { x: 49.9, y: 89.0, w: 8.6, h: 14.5 }
+        },
+        {
+          id: "tracker",
+          kind: "agent",
+          agent: "tracker",
+          name: "Tracker's House",
+          subtitle: "South Avenue Archive · Interviews & Follow-Ups",
+          x: 35.1, y: 83.8, w: 4.6, h: 7.8,
+          roofX: 35.1, roofY: 66.8,
+          interiorImg: "/assets/interior_writer.jpg",
+          desk: { x: 50.0, y: 39.2, w: 14.2, h: 13.6, label: "Tracker's Archive Desk" },
+          exit: { x: 50.0, y: 92.8, w: 6.8, h: 13.0 }
         },
         {
           id: "vacant_1",
@@ -1429,20 +1419,12 @@
           id: "vacant_4",
           kind: "vacant",
           name: "Vacant House (Future Agent)",
-          subtitle: "South Avenue West · Unassigned",
-          x: 35.1, y: 83.8, w: 4.6, h: 7.8,
-          exit: { x: 50.0, y: 91.0, w: 10.0, h: 13.0 }
-        },
-        {
-          id: "vacant_5",
-          kind: "vacant",
-          name: "Vacant House (Future Agent)",
           subtitle: "South Avenue East · Unassigned",
           x: 64.9, y: 83.8, w: 4.6, h: 7.8,
           exit: { x: 50.0, y: 91.0, w: 10.0, h: 13.0 }
         },
         {
-          id: "vacant_6",
+          id: "vacant_5",
           kind: "vacant",
           name: "Vacant House (Future Agent)",
           subtitle: "South-East Terrace · Unassigned",
@@ -1478,7 +1460,7 @@
             });
           }
         } catch {
-          // Ignore malformed localStorage
+          // Ignore malformed storage
         }
         return cloneDefaults();
       }
@@ -1510,7 +1492,7 @@
           }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(minimal));
         } catch {
-          // Ignore quota errors
+          // Ignore storage quota errors
         }
       }
 
@@ -1519,11 +1501,10 @@
         world: null,
         activeBuildingId: null,
         drawerOpen: false,
-        townHallTab: "review",
+        townHallTab: "filtered",
         calibrating: false,
         usingGif: false,
         busyTasks: new Set(),
-        // Clean registry ready for Phase 2 character sprites (empty by default)
         characters: {
           overworld: [],
           interiors: {}
@@ -1537,10 +1518,6 @@
       const hudToggleBtn = document.getElementById("hudToggleBtn");
       const hudBudget = document.getElementById("hudBudget");
       const hudToast = document.getElementById("hudToast");
-      const hudCountBacklog = document.getElementById("hudCountBacklog");
-      const hudCountInProgress = document.getElementById("hudCountInProgress");
-      const hudCountReview = document.getElementById("hudCountReview");
-      const hudCountApproved = document.getElementById("hudCountApproved");
 
       const calibrateBtn = document.getElementById("calibrateBtn");
       const cursorCoordReadout = document.getElementById("cursorCoordReadout");
@@ -1549,8 +1526,9 @@
       const resetHotspotsBtn = document.getElementById("resetHotspotsBtn");
 
       const overrideForm = document.getElementById("overrideForm");
-      const overrideTopic = document.getElementById("overrideTopic");
       const overrideUrl = document.getElementById("overrideUrl");
+      const overrideCompany = document.getElementById("overrideCompany");
+      const overrideRole = document.getElementById("overrideRole");
       const overrideSubmitBtn = document.getElementById("overrideSubmitBtn");
 
       const overworldScene = document.getElementById("overworldScene");
@@ -1648,7 +1626,7 @@
       }
 
       // =====================================================================
-      // FUTURE CHARACTER SPRITE LAYER (1/12TH HEIGHT ARCHITECTURE, EMPTY NOW)
+      // FUTURE CHARACTER SPRITE LAYER (1/12TH HEIGHT ARCHITECTURE)
       // =====================================================================
       function renderCharacterLayer(layerEl, sprites) {
         layerEl.replaceChildren();
@@ -1666,7 +1644,6 @@
         }
       }
 
-      // Clean public hook for future sprite orchestration without UI rewrites
       window.AiVillageCharacters = {
         setOverworld(sprites) {
           appState.characters.overworld = Array.isArray(sprites) ? sprites : [];
@@ -1681,7 +1658,7 @@
       };
 
       // =====================================================================
-      // CALIBRATION GRID BUILDER (REUSED FOR OVERWORLD & INTERIORS)
+      // CALIBRATION GRID BUILDER
       // =====================================================================
       function populateCalibrationGrid(svgEl) {
         const ns = "http://www.w3.org/2000/svg";
@@ -1980,7 +1957,7 @@
       });
 
       // =====================================================================
-      // OVERWORLD HOTSPOTS & ROOF STATUS BADGES
+      // OVERWORLD HOTSPOTS & 5 AGENT ROOF STATUS BADGES
       // =====================================================================
       function getAgentRecord(agentName) {
         return (appState.world?.agents || []).find((a) => a.agent === agentName) || null;
@@ -2026,7 +2003,6 @@
 
           overworldHotspotLayer.append(btn);
 
-          // Floating pixel-style status badge above each of the 4 assigned agent roofs
           if (b.kind === "agent" && typeof b.roofX === "number" && typeof b.roofY === "number") {
             const agentRec = getAgentRecord(b.agent);
             const normalizedStatus = normalizeAgentStatus(agentRec?.status);
@@ -2069,7 +2045,6 @@
         ctx.fillStyle = "#201710";
         ctx.fillRect(0, 0, W, H);
 
-        // Warm sunlit terracotta tile floor
         for (let y = 34; y < H - 14; y += 16) {
           for (let x = 16; x < W - 16; x += 16) {
             const alt = ((x / 16 + y / 16) | 0) % 2 === 0;
@@ -2084,7 +2059,6 @@
           }
         }
 
-        // Roman stone walls
         ctx.fillStyle = "#dfd0b0";
         ctx.fillRect(14, 10, W - 28, 26);
         ctx.fillStyle = "#b96d46";
@@ -2094,7 +2068,6 @@
         ctx.fillRect(W - 16, 10, 6, H - 20);
         ctx.fillRect(10, H - 14, W - 20, 6);
 
-        // Sunlit windows
         for (const wx of [68, 226]) {
           ctx.fillStyle = "#2b1c10";
           ctx.fillRect(wx - 1, 13, 28, 14);
@@ -2112,7 +2085,6 @@
           ctx.fill();
         }
 
-        // Bottom centered wooden exit door
         ctx.fillStyle = "#24160c";
         ctx.fillRect(144, H - 22, 32, 20);
         ctx.fillStyle = "#8a5932";
@@ -2129,7 +2101,6 @@
         const b = appState.buildings.find((item) => item.id === appState.activeBuildingId);
         if (!b) return;
 
-        // 1. Main Desk Hotspot (Town Hall & 4 Assigned Agent Houses)
         if (b.desk) {
           const deskBtn = el("button", "stage-hotspot");
           deskBtn.type = "button";
@@ -2140,7 +2111,9 @@
           deskBtn.style.height = `${b.desk.h}%`;
           deskBtn.setAttribute("aria-label", `Inspect ${b.desk.label}`);
 
-          deskBtn.append(el("span", "hotspot-beacon", b.kind === "town_hall" ? "Council Desk" : "Inspect Desk"));
+          deskBtn.append(
+            el("span", "hotspot-beacon", b.kind === "town_hall" ? "Job Council Desk" : "Inspect Desk")
+          );
 
           const tip = el("span", "hotspot-tooltip");
           tip.append(
@@ -2148,7 +2121,9 @@
             el(
               "span",
               "hotspot-tooltip-sub",
-              b.kind === "town_hall" ? "Open Daily Brief & Review Queue" : `Read live ${b.agent}/desk.md`
+              b.kind === "town_hall"
+                ? "Open Job Pipeline · Ready & Applied Queues"
+                : `Read live ${b.agent}/desk.md`
             )
           );
           deskBtn.append(tip);
@@ -2167,7 +2142,6 @@
           interiorHotspotLayer.append(deskBtn);
         }
 
-        // 2. Bottom Centered Exit Door Hotspot (Every Room)
         if (b.exit) {
           const exitBtn = el("button", "stage-hotspot");
           exitBtn.type = "button";
@@ -2219,7 +2193,7 @@
         drawerToggleBtn.textContent = appState.drawerOpen
           ? "Hide Desk Panel"
           : b.kind === "town_hall"
-            ? "Open Council Panel"
+            ? "Open Town Hall Panel"
             : "Open Desk Panel";
         if (appState.drawerOpen) {
           renderDrawerContent();
@@ -2250,8 +2224,8 @@
           vacantOverlayCard.hidden = true;
           interiorHint.textContent =
             b.kind === "town_hall"
-              ? "Click the Council Dais Desk for Daily Brief & Review Queue · Click bottom door or Esc to exit"
-              : `Click ${b.desk?.label || "the main desk"} for live desk.md notes · Click bottom door or Esc to exit`;
+              ? "Click the Council Dais Desk for Job Pipeline counts, Ready & Applied queues · Esc to exit"
+              : `Click ${b.desk?.label || "the main desk"} for live ${b.agent}/desk.md · Esc to exit`;
         } else {
           interiorBgImg.hidden = true;
           vacantCanvas.hidden = false;
@@ -2273,7 +2247,7 @@
         rpgDrawer.hidden = true;
         interiorScene.hidden = true;
         overworldScene.hidden = false;
-        hudLocation.textContent = "Overworld · Roman Quarter";
+        hudLocation.textContent = "Job Application Village · Roman Quarter";
         clampCamera();
         applyCamera();
       }
@@ -2325,7 +2299,7 @@
       });
 
       // =====================================================================
-      // RETRO RPG DESK & TOWN HALL DRAWER CONTENT
+      // RETRO RPG DESK & TOWN HALL JOB PIPELINE DRAWER
       // =====================================================================
       function openTaskDialog(task) {
         taskDialogTitle.textContent = task.topic || task.task_id;
@@ -2333,11 +2307,11 @@
 
         const stats = el("div", "rpg-stat-grid");
         for (const [k, v] of [
-          ["Task ID", task.task_id],
+          ["Company", task.company || "Unknown"],
+          ["Role", task.role || task.task_id],
           ["Stage", task.stage],
-          ["Source", task.source || "scout"],
-          ["Revisions", String(task.revision_count ?? 0)],
-          ["Slides", String((task.slides || []).length)],
+          ["ATS Type", task.ats_type || "custom"],
+          ["Fit Score", task.fit_score !== null && task.fit_score !== undefined ? `${task.fit_score}/10` : "pending"],
           ["Bundle Path", task.path || ""]
         ]) {
           const card = el("div", "rpg-stat-card");
@@ -2348,7 +2322,7 @@
 
         if (task.url) {
           const urlBox = el("div", "scroll-box");
-          urlBox.append(el("h3", "scroll-box-title", "Source URL"));
+          urlBox.append(el("h3", "scroll-box-title", "Job Posting URL"));
           try {
             const parsed = new URL(task.url);
             if (parsed.protocol === "http:" || parsed.protocol === "https:") {
@@ -2367,13 +2341,16 @@
         }
 
         for (const [fname, key] of [
-          ["scout.md", "scout"],
-          ["draft.md", "draft"],
-          ["critique.md", "critique"]
+          ["job.md", "job"],
+          ["fit.md", "fit"],
+          ["resume.md", "resume"],
+          ["cover_letter.md", "cover_letter"],
+          ["application.md", "application"]
         ]) {
+          const doc = task.files?.[key];
+          if (!doc?.exists && key !== "job") continue;
           const box = el("div", "scroll-box");
           box.append(el("h3", "scroll-box-title", fname));
-          const doc = task.files?.[key];
           box.append(
             el("pre", "desk-pre", doc?.exists ? doc.body || "(frontmatter only)" : "(not yet created)")
           );
@@ -2397,32 +2374,88 @@
           setToast(`Moved ${taskId} → ${targetStage}/`, "ok");
           await loadState();
         } catch (err) {
-          setToast(err.message || "Failed to move task.", "err");
+          setToast(err.message || "Failed to move job bundle.", "err");
         } finally {
           appState.busyTasks.delete(taskId);
         }
       }
 
-      async function triggerScoutRun(btn) {
+      async function triggerSearcherRun(region, btn) {
         if (btn) btn.disabled = true;
-        setToast("Dispatching Scout to sweep curated AI/dev feeds...", "");
+        setToast(`Dispatching Searcher (${region})...`, "");
         try {
-          const res = await fetch("/api/agents/scout/run", { method: "POST" });
+          const res = await fetch("/api/agents/searcher/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ region })
+          });
           const payload = await res.json();
-          if (!res.ok) throw new Error(payload.detail || `Scout trigger failed (${res.status})`);
-          if (payload.status === "already_running") {
-            setToast("Scout is already sweeping feeds.", "ok");
-          } else {
-            setToast("Scout started — watch roof badge flip working → idle.", "ok");
-          }
+          if (!res.ok) throw new Error(payload.detail || `Searcher failed (${res.status})`);
+          setToast(
+            payload.status === "already_running"
+              ? "Searcher is already running."
+              : `Searcher started (${region}) — watch roof badge flip working → idle.`,
+            "ok"
+          );
           await loadState();
-          // Poll quickly a few times so working -> idle transition appears live
-          setTimeout(loadState, 1200);
-          setTimeout(loadState, 3500);
+          setTimeout(loadState, 1500);
+          setTimeout(loadState, 4000);
         } catch (err) {
-          setToast(err.message || "Failed to start Scout.", "err");
+          setToast(err.message || "Failed to start Searcher.", "err");
         } finally {
           if (btn) btn.disabled = false;
+        }
+      }
+
+      async function triggerFilterRun(btn) {
+        if (btn) btn.disabled = true;
+        setToast("Dispatching Filter & Form Inspector...", "");
+        try {
+          const res = await fetch("/api/agents/filter/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dry_run: false })
+          });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || `Filter failed (${res.status})`);
+          setToast(
+            payload.status === "already_running"
+              ? "Filter is already running."
+              : "Filter started — inspecting backlog JDs & application forms.",
+            "ok"
+          );
+          await loadState();
+          setTimeout(loadState, 1500);
+          setTimeout(loadState, 4000);
+        } catch (err) {
+          setToast(err.message || "Failed to start Filter.", "err");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function togglePickForTailor(taskId, nextVal) {
+        if (appState.busyTasks.has(taskId)) return;
+        appState.busyTasks.add(taskId);
+        try {
+          const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/pick`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ picked: nextVal })
+          });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || `Pick failed (${res.status})`);
+          setToast(
+            payload.picked_for_tailor
+              ? `Picked ${taskId} for Tailor.`
+              : `Unpicked ${taskId} from Tailor queue.`,
+            "ok"
+          );
+          await loadState();
+        } catch (err) {
+          setToast(err.message || "Failed to update Pick for Tailor.", "err");
+        } finally {
+          appState.busyTasks.delete(taskId);
         }
       }
 
@@ -2432,26 +2465,37 @@
         const tierKey = models.agent_tiers?.[building.agent] || "standard";
         const tierCfg = models.tiers?.[tierKey] || {};
         const primaryModel = tierCfg.primary?.model || "gemini";
-        const failoverModel = tierCfg.failover?.model || "lmstudio";
+        const failoverModel = tierCfg.failover?.model || "ollama";
 
         drawerTitle.textContent = `${building.agent.toUpperCase()} — Desk Ledger`;
         drawerSub.textContent = agentRec?.path || `world/agents/${building.agent}/desk.md`;
         drawerBody.replaceChildren();
 
-        if (building.agent === "scout") {
-          const actionRow = el("div", "task-actions-row");
-          actionRow.style.borderTop = "none";
-          actionRow.style.paddingTop = "0";
-          const runBtn = el("button", "rpg-btn rpg-btn-gold", "▶ Run Scout");
-          runBtn.type = "button";
-          runBtn.id = "runScoutBtn";
-          if (normalizeAgentStatus(agentRec?.status) === "working") {
-            runBtn.disabled = true;
-            runBtn.textContent = "Scout Working...";
+        if (building.agent === "searcher") {
+          const row = el("div", "task-actions-row");
+          row.style.borderTop = "none";
+          row.style.paddingTop = "0";
+          for (const [reg, lbl] of [["east", "▶ Search East"], ["west", "▶ Search West"], ["all", "▶ Search All"]]) {
+            const btn = el("button", reg === "east" ? "rpg-btn rpg-btn-gold" : "rpg-btn", lbl);
+            btn.type = "button";
+            if (normalizeAgentStatus(agentRec?.status) === "working") btn.disabled = true;
+            btn.addEventListener("click", () => triggerSearcherRun(reg, btn));
+            row.append(btn);
           }
-          runBtn.addEventListener("click", () => triggerScoutRun(runBtn));
-          actionRow.append(runBtn);
-          drawerBody.append(actionRow);
+          drawerBody.append(row);
+        } else if (building.agent === "filter") {
+          const row = el("div", "task-actions-row");
+          row.style.borderTop = "none";
+          row.style.paddingTop = "0";
+          const btn = el("button", "rpg-btn rpg-btn-gold", "▶ Run Filter & Form Check");
+          btn.type = "button";
+          if (normalizeAgentStatus(agentRec?.status) === "working") {
+            btn.disabled = true;
+            btn.textContent = "Filter Working...";
+          }
+          btn.addEventListener("click", () => triggerFilterRun(btn));
+          row.append(btn);
+          drawerBody.append(row);
         }
 
         const grid = el("div", "rpg-stat-grid");
@@ -2460,7 +2504,7 @@
           ["Current Task", agentRec?.current_task || "none"],
           ["Last Run", formatTime(agentRec?.last_run)],
           ["Model Tier", `${tierKey} (${primaryModel})`],
-          ["Failover", failoverModel]
+          ["Local Failover", failoverModel]
         ]) {
           const card = el("div", "rpg-stat-card");
           card.append(el("div", "rpg-stat-label", k), el("div", "rpg-stat-value", v));
@@ -2476,6 +2520,109 @@
         drawerBody.append(notesBox);
       }
 
+      function buildJobCard(task, stage) {
+        const card = el("article", "task-card");
+        const jobFm = task.files?.job?.frontmatter || {};
+        const fitFm = task.files?.fit?.frontmatter || {};
+        const sponsorship = fitFm.sponsorship_status || jobFm.sponsorship_status || "";
+        const pay = fitFm.pay || jobFm.pay || "";
+        const picked = Boolean(fitFm.picked_for_tailor ?? jobFm.picked_for_tailor ?? false);
+
+        const topicBtn = el("button", "task-topic-btn", task.topic || task.task_id);
+        topicBtn.type = "button";
+        topicBtn.addEventListener("click", () => openTaskDialog(task));
+
+        const metaRow = el("div", "task-meta-row");
+        metaRow.append(el("span", "mini-tag mini-tag-ats", task.ats_type || "custom"));
+        if (sponsorship) {
+          metaRow.append(el("span", "mini-tag mini-tag-override", `sponsorship: ${sponsorship}`));
+        }
+        if (pay) {
+          metaRow.append(el("span", "mini-tag", pay));
+        }
+        if (task.manual_override) {
+          metaRow.append(el("span", "mini-tag mini-tag-override", "manual override"));
+        }
+        if (task.fit_score !== null && task.fit_score !== undefined) {
+          metaRow.append(el("span", "mini-tag", `fit ${task.fit_score}/10`));
+        }
+        if (picked) {
+          metaRow.append(el("span", "mini-tag mini-tag-ats", "✓ Picked for Tailor"));
+        }
+
+        const idLine = el("div", "task-id-line", task.task_id);
+        card.append(topicBtn, metaRow, idLine);
+
+        if (task.url) {
+          try {
+            const parsed = new URL(task.url);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+              const link = el("a", "", "Apply Link ↗ " + task.url);
+              link.href = parsed.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.style.fontSize = "12px";
+              link.style.wordBreak = "break-all";
+              card.append(link);
+            }
+          } catch {
+            card.append(el("div", "task-id-line", task.url));
+          }
+        }
+
+        const actions = el("div", "task-actions-row");
+        if (stage === "filtered") {
+          const pickLabel = el("label", "rpg-btn" + (picked ? " rpg-btn-gold" : ""));
+          pickLabel.style.display = "inline-flex";
+          pickLabel.style.alignItems = "center";
+          pickLabel.style.gap = "5px";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = picked;
+          cb.addEventListener("change", () => togglePickForTailor(task.task_id, cb.checked));
+          pickLabel.append(cb, document.createTextNode(picked ? "Picked for Tailor" : "Pick for Tailor"));
+          actions.append(pickLabel);
+        } else if (stage === "ready") {
+          const appliedBtn = el("button", "rpg-btn rpg-btn-approve", "Mark Applied");
+          appliedBtn.type = "button";
+          appliedBtn.addEventListener("click", () => moveTask(task.task_id, "applied"));
+          actions.append(appliedBtn);
+        } else if (stage === "applied") {
+          const interviewBtn = el("button", "rpg-btn rpg-btn-approve", "Interview");
+          interviewBtn.type = "button";
+          interviewBtn.addEventListener("click", () => moveTask(task.task_id, "interview"));
+          const rejectedBtn = el("button", "rpg-btn rpg-btn-archive", "Rejected");
+          rejectedBtn.type = "button";
+          rejectedBtn.addEventListener("click", () => moveTask(task.task_id, "rejected"));
+          actions.append(interviewBtn, rejectedBtn);
+        } else if (stage !== "archived") {
+          const readyBtn = el("button", "rpg-btn rpg-btn-approve", "Move → Ready");
+          readyBtn.type = "button";
+          readyBtn.addEventListener("click", () => moveTask(task.task_id, "ready"));
+          actions.append(readyBtn);
+        }
+
+        if (stage !== "archived") {
+          const archiveBtn = el("button", "rpg-btn rpg-btn-archive", "Archive");
+          archiveBtn.type = "button";
+          archiveBtn.addEventListener("click", () => moveTask(task.task_id, "archived"));
+          actions.append(archiveBtn);
+        } else {
+          const restoreBtn = el("button", "rpg-btn", "Restore → Backlog");
+          restoreBtn.type = "button";
+          restoreBtn.addEventListener("click", () => moveTask(task.task_id, "backlog"));
+          actions.append(restoreBtn);
+        }
+
+        const inspectBtn = el("button", "rpg-btn", "Inspect");
+        inspectBtn.type = "button";
+        inspectBtn.addEventListener("click", () => openTaskDialog(task));
+        actions.append(inspectBtn);
+
+        card.append(actions);
+        return card;
+      }
+
       function renderTownHallDrawer() {
         const data = appState.world || {};
         const budget = data.budget || {};
@@ -2483,29 +2630,32 @@
         const tasksByStage = data.tasks || {};
         const dailyBrief = data.daily_brief || null;
 
-        drawerTitle.textContent = "Town Hall — Daily Brief & Review Queue";
-        drawerSub.textContent = `Human-in-the-loop gate · max_revisions: ${data.max_revisions ?? 2}`;
+        drawerTitle.textContent = "Town Hall — Job Pipeline & Queues";
+        drawerSub.textContent = `no_auto_submit: true · max ${data.max_applications_per_day ?? 25} apps/day`;
         drawerBody.replaceChildren();
 
-        // Daily Brief Summary (from world/reports/ when present + live telemetry)
+        // Pipeline Overview & Daily Guardrails
         const briefBox = el("div", "scroll-box");
         briefBox.append(
           el(
             "h4",
             "scroll-box-title",
-            dailyBrief ? `Daily Brief (${dailyBrief.filename})` : "Daily Brief Summary"
+            dailyBrief ? `Job Pipeline Brief (${dailyBrief.filename})` : "Job Pipeline Overview"
           )
         );
 
         const briefGrid = el("div", "rpg-stat-grid");
         const todayUsd = Number(budget.today_usd ?? 0).toFixed(2);
-        const capUsd = Number(budget.daily_budget_usd ?? 1.0).toFixed(2);
+        const capUsd = Number(budget.daily_budget_usd ?? 2.0).toFixed(2);
         for (const [k, v] of [
-          ["Daily Spend", `$${todayUsd} / $${capUsd}`],
-          ["Review Queue", String(counts.review ?? 0)],
           ["Backlog", String(counts.backlog ?? 0)],
-          ["Approved", String(counts.approved ?? 0)],
-          ["Publishing", "Manual Only"]
+          ["Filtered", String(counts.filtered ?? 0)],
+          ["Tailored", String(counts.tailored ?? 0)],
+          ["Ready", String(counts.ready ?? 0)],
+          ["Applied", String(counts.applied ?? 0)],
+          ["Interview", String(counts.interview ?? 0)],
+          ["Rejected", String(counts.rejected ?? 0)],
+          ["Daily Budget", `$${todayUsd} / $${capUsd}`]
         ]) {
           const card = el("div", "rpg-stat-card");
           card.append(el("div", "rpg-stat-label", k), el("div", "rpg-stat-value", v));
@@ -2517,23 +2667,18 @@
           const briefPre = el("pre", "desk-pre", dailyBrief.body);
           briefPre.style.marginTop = "10px";
           briefBox.append(briefPre);
-        } else {
-          const hint = el(
-            "div",
-            "task-id-line",
-            "No markdown report in world/reports/ yet — daily briefs dropped there will appear here automatically."
-          );
-          hint.style.marginTop = "8px";
-          briefBox.append(hint);
         }
         drawerBody.append(briefBox);
 
-        // Stage Queue Tabs (Review Queue default + all stages accessible)
+        // Stage Queue Tabs (Shortlist first, plus Ready & Applied and full pipeline)
         const stageLabels = [
-          ["review", "Review"],
+          ["filtered", "Shortlist"],
+          ["ready", "Ready"],
+          ["applied", "Applied"],
           ["backlog", "Backlog"],
-          ["in-progress", "In-Progress"],
-          ["approved", "Approved"],
+          ["tailored", "Tailored"],
+          ["interview", "Interview"],
+          ["rejected", "Rejected"],
           ["archived", "Archived"]
         ];
         const tabs = el("div", "stage-tabs");
@@ -2558,73 +2703,42 @@
 
         if (items.length === 0) {
           list.append(
-            el("div", "empty-note", `No story bundles currently in world/tasks/${activeStage}/.`)
+            el("div", "empty-note", `No job bundles currently in world/tasks/${activeStage}/.`)
           );
         } else {
           for (const task of items) {
-            const card = el("article", "task-card");
-            const topicBtn = el("button", "task-topic-btn", task.topic || task.task_id);
-            topicBtn.type = "button";
-            topicBtn.addEventListener("click", () => openTaskDialog(task));
-
-            const metaRow = el("div", "task-meta-row");
-            metaRow.append(
-              el(
-                "span",
-                task.source === "manual_override" ? "mini-tag mini-tag-override" : "mini-tag",
-                task.source === "manual_override" ? "manual override" : task.source || "scout"
-              ),
-              el("span", "mini-tag", `rev ${task.revision_count ?? 0}`),
-              el("span", "mini-tag", `${(task.slides || []).length} slides`)
-            );
-
-            const idLine = el("div", "task-id-line", task.task_id);
-            card.append(topicBtn, metaRow, idLine);
-
-            if (task.url) {
-              try {
-                const parsed = new URL(task.url);
-                if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-                  const link = el("a", "", task.url);
-                  link.href = parsed.href;
-                  link.target = "_blank";
-                  link.rel = "noopener noreferrer";
-                  link.style.fontSize = "12px";
-                  card.append(link);
-                }
-              } catch {
-                card.append(el("div", "task-id-line", task.url));
-              }
-            }
-
-            const actions = el("div", "task-actions-row");
-            if (activeStage !== "approved") {
-              const approveBtn = el("button", "rpg-btn rpg-btn-approve", "Approve");
-              approveBtn.type = "button";
-              approveBtn.addEventListener("click", () => moveTask(task.task_id, "approved"));
-              actions.append(approveBtn);
-            }
-            if (activeStage !== "archived") {
-              const archiveBtn = el("button", "rpg-btn rpg-btn-archive", "Archive");
-              archiveBtn.type = "button";
-              archiveBtn.addEventListener("click", () => moveTask(task.task_id, "archived"));
-              actions.append(archiveBtn);
-            } else {
-              const restoreBtn = el("button", "rpg-btn", "Restore → Backlog");
-              restoreBtn.type = "button";
-              restoreBtn.addEventListener("click", () => moveTask(task.task_id, "backlog"));
-              actions.append(restoreBtn);
-            }
-            const inspectBtn = el("button", "rpg-btn", "Inspect");
-            inspectBtn.type = "button";
-            inspectBtn.addEventListener("click", () => openTaskDialog(task));
-            actions.append(inspectBtn);
-
-            card.append(actions);
-            list.append(card);
+            list.append(buildJobCard(task, activeStage));
           }
         }
         drawerBody.append(list);
+
+        // Always keep a compact secondary glance at Applied when viewing Ready (and vice versa)
+        if (activeStage === "ready" || activeStage === "applied") {
+          const peerStage = activeStage === "ready" ? "applied" : "ready";
+          const peerItems = tasksByStage[peerStage] || [];
+          const peerBox = el("div", "scroll-box");
+          peerBox.append(
+            el(
+              "h4",
+              "scroll-box-title",
+              peerStage === "applied"
+                ? `Applied Queue (world/tasks/applied/ · ${peerItems.length})`
+                : `Ready Queue (world/tasks/ready/ · ${peerItems.length})`
+            )
+          );
+          if (peerItems.length === 0) {
+            peerBox.append(
+              el("div", "empty-note", `No bundles in world/tasks/${peerStage}/.`)
+            );
+          } else {
+            const peerList = el("div", "task-list");
+            for (const task of peerItems) {
+              peerList.append(buildJobCard(task, peerStage));
+            }
+            peerBox.append(peerList);
+          }
+          drawerBody.append(peerBox);
+        }
       }
 
       function renderDrawerContent() {
@@ -2639,7 +2753,7 @@
       }
 
       // =====================================================================
-      // HUD EVENTS & CALIBRATION TOGGLE
+      // HUD EVENTS & MANUAL OVERRIDE JOB SUBMISSION
       // =====================================================================
       hudToggleBtn.addEventListener("click", () => {
         const collapsed = hudBar.classList.toggle("is-collapsed");
@@ -2685,7 +2799,7 @@
         const jsonText = JSON.stringify(payload, null, 2);
         try {
           await navigator.clipboard.writeText(jsonText);
-          setToast("Copied calibrated overworld + interior hotspot JSON to clipboard.", "ok");
+          setToast("Copied calibrated hotspot JSON to clipboard.", "ok");
         } catch {
           console.log("AiVillage Hotspots:", jsonText);
           setToast("Printed calibrated hotspot JSON to browser console.", "ok");
@@ -2704,28 +2818,33 @@
 
       overrideForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const topic = overrideTopic.value.trim();
         const url = overrideUrl.value.trim();
-        if (!topic) {
-          setToast("Enter a story topic first.", "err");
+        const company = overrideCompany.value.trim() || null;
+        const role = overrideRole.value.trim() || null;
+        if (!url) {
+          setToast("Paste a valid job URL first.", "err");
           return;
         }
         overrideSubmitBtn.disabled = true;
-        setToast("Creating story bundle in world/tasks/backlog/...", "");
+        setToast("Creating job bundle in world/tasks/backlog/...", "");
         try {
           const res = await fetch("/api/override", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ topic, url })
+            body: JSON.stringify({ url, company, role })
           });
           const payload = await res.json();
           if (!res.ok) throw new Error(payload.detail || `Override failed (${res.status})`);
-          overrideTopic.value = "";
           overrideUrl.value = "";
-          setToast(`Created ${payload.task.task_id} in world/tasks/backlog/`, "ok");
+          overrideCompany.value = "";
+          overrideRole.value = "";
+          setToast(
+            `Queued ${payload.task.company} (${payload.task.ats_type}) → world/tasks/backlog/${payload.task.task_id}/`,
+            "ok"
+          );
           await loadState();
         } catch (err) {
-          setToast(err.message || "Failed to create override task.", "err");
+          setToast(err.message || "Failed to create job override bundle.", "err");
         } finally {
           overrideSubmitBtn.disabled = false;
         }
@@ -2754,10 +2873,12 @@
       // =====================================================================
       function renderHudTelemetry(data) {
         const counts = data.counts || {};
-        hudCountBacklog.textContent = String(counts.backlog ?? 0);
-        hudCountInProgress.textContent = String(counts["in-progress"] ?? 0);
-        hudCountReview.textContent = String(counts.review ?? 0);
-        hudCountApproved.textContent = String(counts.approved ?? 0);
+        for (const stage of ACTIVE_PIPELINE_STAGES) {
+          const countEl = document.getElementById(`hudCount-${stage}`);
+          if (countEl) {
+            countEl.textContent = String(counts[stage] ?? 0);
+          }
+        }
 
         const budget = data.budget || {};
         hudBudget.replaceChildren();
@@ -2766,7 +2887,7 @@
           el(
             "strong",
             "",
-            `$${Number(budget.today_usd ?? 0).toFixed(2)} / $${Number(budget.daily_budget_usd ?? 1.0).toFixed(2)}`
+            `$${Number(budget.today_usd ?? 0).toFixed(2)} / $${Number(budget.daily_budget_usd ?? 2.0).toFixed(2)}`
           )
         );
       }

@@ -1,10 +1,10 @@
-"""FastAPI server for AiVillage Mission Control."""
+"""FastAPI server for AiVillage Mission Control (5-Agent Job Application Village)."""
 
 from __future__ import annotations
 
 import threading
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -12,9 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from engine import world
-from engine.agents.scout import run_scout
+from engine.agents.filter import run_filter
+from engine.agents.searcher import run_searcher
 
-_scout_lock = threading.Lock()
+_searcher_lock = threading.Lock()
+_filter_lock = threading.Lock()
 
 UI_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = UI_DIR / "assets"
@@ -22,17 +24,32 @@ ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 INDEX_HTML = UI_DIR / "index.html"
 
 app = FastAPI(
-    title="AiVillage Mission Control",
+    title="AiVillage Job Application Village",
     version="0.2.0",
-    description="Local-first 16-bit RPG Mission Control UI and state API for AiVillage.",
+    description="Local-first 16-bit Roman RPG Mission Control UI and state API for the 5-agent Job Application Village.",
 )
 
 app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 
 class OverrideRequest(BaseModel):
-    topic: str = Field(..., min_length=1, max_length=240)
-    url: str = Field(default="", max_length=2048)
+    url: str = Field(..., min_length=1, max_length=2048)
+    company: Optional[str] = Field(default=None, max_length=160)
+    role: Optional[str] = Field(default=None, max_length=200)
+
+
+class SearcherRunRequest(BaseModel):
+    region: Literal["east", "west", "all"] = Field(default="east")
+    limit: int = Field(default=40, ge=1, le=100)
+    dry_run: bool = Field(default=False)
+
+
+class FilterRunRequest(BaseModel):
+    dry_run: bool = Field(default=False)
+
+
+class PickForTailorRequest(BaseModel):
+    picked: Optional[bool] = Field(default=None)
 
 
 class MoveTaskRequest(BaseModel):
@@ -48,7 +65,7 @@ class MoveTaskRequest(BaseModel):
 
 @app.get("/", include_in_schema=False)
 def serve_index() -> FileResponse:
-    """Serve the Mission Control single-page UI."""
+    """Serve the Roman Village Mission Control single-page UI."""
     if not INDEX_HTML.exists():
         raise HTTPException(status_code=404, detail="ui/index.html not found.")
     return FileResponse(INDEX_HTML, media_type="text/html; charset=utf-8")
@@ -87,7 +104,7 @@ def _read_daily_brief() -> Optional[dict[str, Any]]:
 
 @app.get("/api/state")
 def api_state() -> dict[str, Any]:
-    """Return full AiVillage state (config, budget, agent desks, task queues, daily brief)."""
+    """Return full Job Application Village state (config, budget, 5 agent desks, 8 job stages, daily brief)."""
     state = world.get_world_state()
     state["daily_brief"] = _read_daily_brief()
     return state
@@ -95,39 +112,105 @@ def api_state() -> dict[str, Any]:
 
 @app.post("/api/override", status_code=201)
 def api_override(payload: OverrideRequest) -> dict[str, Any]:
-    """Bypass Scout and drop a manual override bundle straight into backlog/."""
+    """Bypass Searcher and drop a manual job bundle straight into world/tasks/backlog/."""
     try:
         task = world.create_manual_override_task(
-            topic=payload.topic,
             url=payload.url,
+            company=payload.company,
+            role=payload.role,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"ok": True, "task": task}
 
 
-def _run_scout_background(limit: int) -> None:
+def _run_searcher_background(region: str, limit: int, dry_run: bool) -> None:
     try:
-        run_scout(limit=limit)
+        run_searcher(region=region, limit=limit, dry_run=dry_run)
     finally:
-        _scout_lock.release()
+        _searcher_lock.release()
 
 
-@app.post("/api/agents/scout/run")
-def api_run_scout(
-    background_tasks: BackgroundTasks, limit: int = 5
+def _run_filter_background(dry_run: bool) -> None:
+    try:
+        run_filter(dry_run=dry_run)
+    finally:
+        _filter_lock.release()
+
+
+@app.post("/api/agents/searcher/run")
+def api_run_searcher(
+    background_tasks: BackgroundTasks,
+    payload: Optional[SearcherRunRequest] = None,
 ) -> dict[str, Any]:
-    """Trigger Scout asynchronously in a background worker."""
-    if not _scout_lock.acquire(blocking=False):
+    """Trigger Agent 1 (Searcher) asynchronously in a background worker."""
+    req = payload or SearcherRunRequest()
+    if not _searcher_lock.acquire(blocking=False):
+        return {"status": "already_running", "region": req.region}
+    background_tasks.add_task(_run_searcher_background, req.region, req.limit, req.dry_run)
+    return {"status": "started", "region": req.region, "limit": req.limit, "dry_run": req.dry_run}
+
+
+@app.post("/api/agents/filter/run")
+def api_run_filter(
+    background_tasks: BackgroundTasks,
+    payload: Optional[FilterRunRequest] = None,
+) -> dict[str, Any]:
+    """Trigger Agent 2 (Filter & Form Inspector) asynchronously in a background worker."""
+    req = payload or FilterRunRequest()
+    if not _filter_lock.acquire(blocking=False):
         return {"status": "already_running"}
-    safe_limit = max(1, min(int(limit), 15))
-    background_tasks.add_task(_run_scout_background, safe_limit)
-    return {"status": "started", "limit": safe_limit}
+    background_tasks.add_task(_run_filter_background, req.dry_run)
+    return {"status": "started", "dry_run": req.dry_run}
+
+
+@app.post("/api/tasks/{task_id}/pick")
+def api_pick_for_tailor(
+    task_id: str,
+    payload: Optional[PickForTailorRequest] = None,
+) -> dict[str, Any]:
+    """Toggle/set human 'Pick for Tailor' approval flag on a shortlisted bundle (never auto-tailors)."""
+    try:
+        stage, bundle_dir = world.find_task(task_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    job_path = bundle_dir / "job.md"
+    if not job_path.is_file():
+        raise HTTPException(status_code=400, detail="Bundle has no job.md")
+
+    job_doc = world.read_markdown(job_path)
+    job_fm = dict(job_doc["frontmatter"])
+    current = bool(job_fm.get("picked_for_tailor", False))
+    new_val = (not current) if (payload is None or payload.picked is None) else bool(payload.picked)
+    now_iso = world.utc_now_iso()
+
+    job_fm["picked_for_tailor"] = new_val
+    job_fm["updated_at"] = now_iso
+    world.atomic_write_markdown(job_path, job_fm, job_doc["body"])
+
+    fit_path = bundle_dir / "fit.md"
+    if fit_path.is_file():
+        fit_doc = world.read_markdown(fit_path)
+        fit_fm = dict(fit_doc["frontmatter"])
+        fit_fm["picked_for_tailor"] = new_val
+        fit_fm["updated_at"] = now_iso
+        world.atomic_write_markdown(fit_path, fit_fm, fit_doc["body"])
+
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "stage": stage,
+        "picked_for_tailor": new_val,
+        "task": world.read_task_bundle(bundle_dir, stage),
+    }
 
 
 @app.post("/api/tasks/{task_id}/move")
 def api_move_task(task_id: str, payload: MoveTaskRequest) -> dict[str, Any]:
-    """Atomically move a story bundle to another stage folder."""
+    """Atomically move a job bundle to another stage folder via os.rename()."""
     try:
         target_stage = payload.resolved_stage()
         task = world.move_task(task_id=task_id, target_stage=target_stage)

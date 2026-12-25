@@ -1,33 +1,37 @@
-# AiVillage Configuration (Days 1-2 Foundation)
+# AiVillage Configuration — 5-Agent Job Application Village
 project: AiVillage
-version: "0.1.0"
+version: "0.2.0"
 
-# Hard budget & loop limits
-daily_budget_usd: 1.00
-max_revisions: 2
+# Hard code-enforced guardrails (human always submits manually)
+no_auto_submit: true
+max_applications_per_day: 25
+daily_budget_usd: 2.00
 
-# Pipeline order for autonomous agent execution (Days 3+)
-# Hard architectural rule: NO automated publishing/posting exists in engine/.
+# Pipeline order for autonomous job-application preparation
 pipeline:
   order:
-    - scout
-    - writer
-    - linter
-    - editor
-    - designer
-    - review
-  human_approval_required: true
-  auto_publish: false
+    - searcher
+    - filter
+    - tailor
+    - applier
+    - tracker
+  human_submission_required: true
+  no_auto_submit: true
 
-# Model tiering: Gemini primary with local LM Studio (Apple Silicon M4 Pro) failover
+# Model tiering: Gemini primary with local Ollama (Apple Silicon M4 Pro) failover
 models:
   primary_provider: gemini
-  failover_provider: lmstudio
+  failover_provider: ollama
   providers:
     gemini:
       api_key_env: GEMINI_API_KEY
       timeout_seconds: 60
       max_retries: 2
+    ollama:
+      base_url: http://localhost:11434
+      hardware_profile: apple-silicon-m4-pro
+      timeout_seconds: 120
+      max_retries: 1
     lmstudio:
       base_url: http://localhost:1234/v1
       hardware_profile: apple-silicon-m4-pro
@@ -36,151 +40,181 @@ models:
       reasoning_effort: none
   tiers:
     fast:
-      description: "High-volume triage, Scout relevance scoring, and Linter checks"
+      description: "High-volume job search triage, hard rule filtering, and status tracking"
       primary:
         provider: gemini
         model: gemini-3.5-flash-lite
       failover:
-        provider: lmstudio
-        model: qwen/qwen4-35b-a3b
+        provider: ollama
+        model: llama3.1:8b
     standard:
-      description: "Primary drafting (Writer) and visual slide specs (Designer)"
+      description: "Verified resume tailoring and ATS form-fill preparation"
       primary:
         provider: gemini
         model: gemini-3.5-flash
       failover:
-        provider: lmstudio
-        model: qwen/qwen4-35b-a3b
-    reasoning:
-      description: "Deep critique, fact checking, and editorial loop (Editor)"
-      primary:
-        provider: gemini
-        model: gemini-3.5-flash
-      failover:
-        provider: lmstudio
-        model: qwen/qwen4-35b-a3b
+        provider: ollama
+        model: qwen3.6:latest
   agent_tiers:
-    scout: fast
-    writer: standard
-    linter: fast
-    editor: reasoning
-    designer: standard
-  # Ordered provider lists per role ("gemini:<model>" or "lmstudio:<model>")
+    searcher: fast
+    filter: fast
+    tailor: standard
+    applier: standard
+    tracker: fast
+  # Ordered provider lists per role ("gemini:<model>" or "ollama:<model>")
   roles:
-    scout:
+    searcher:
       - "gemini:gemini-3.5-flash-lite"
-      - "lmstudio:qwen/qwen4-35b-a3b"
-    writer:
-      - "gemini:gemini-3.5-flash"
-      - "lmstudio:qwen/qwen4-35b-a3b"
-    linter:
+      - "ollama:llama3.1:8b"
+      - "ollama:qwen3:8b"
+    filter:
       - "gemini:gemini-3.5-flash-lite"
-      - "lmstudio:qwen/qwen4-35b-a3b"
-    editor:
+      - "ollama:llama3.1:8b"
+      - "ollama:qwen3:8b"
+    tailor:
       - "gemini:gemini-3.5-flash"
-      - "lmstudio:qwen/qwen4-35b-a3b"
-    designer:
+      - "ollama:qwen3.6:latest"
+      - "ollama:qwen3:8b"
+    applier:
       - "gemini:gemini-3.5-flash"
-      - "lmstudio:qwen/qwen4-35b-a3b"
+      - "ollama:qwen3.6:latest"
+      - "ollama:qwen3:8b"
+    tracker:
+      - "gemini:gemini-3.5-flash-lite"
+      - "ollama:llama3.1:8b"
+      - "ollama:qwen3:8b"
 
-# Scout discovery sources & 3-stage filtering funnel
-scout_sources:
-  max_age_hours: 72
-  max_per_source: 6
-  max_candidates_for_llm: 30
-  max_selected_per_source: 2
-  min_score: 7
-  include_keywords:
-    - ai
-    - llm
-    - agent
-    - model
-    - gemini
-    - claude
-    - openai
-    - anthropic
-    - gpu
-    - cuda
-    - inference
-    - open-source
-    - open source
-    - rag
-    - mcp
-    - coding
-    - benchmark
-    - neural
-    - transformer
-    - diffusion
-    - weights
-    - fine-tun
-    - mlx
-    - ollama
-    - vllm
-    - python
-    - rust
-    - typescript
-    - api
-    - sdk
-  exclude_patterns:
-    - rc1
-    - rc2
-    - "beta."
-    - "alpha."
-    - nightly
-    - "bump "
-    - "chore:"
-    - who is hiring
-  feeds:
-    - name: Hacker News (Algolia)
-      type: hn_algolia
-      url: https://hn.algolia.com/api/v1/search_by_date
-      min_points: 120
-      lookback_hours: 48
-      hits_per_page: 50
-      pure_ai: false
-    - name: Hugging Face Daily Papers
-      type: hf_daily_papers
-      url: https://huggingface.co/api/daily_papers
-      limit: 25
-      pure_ai: true
-    - name: Ollama Releases
-      type: atom
-      url: https://github.com/ollama/ollama/releases.atom
-      pure_ai: true
-    - name: vLLM Releases
-      type: atom
-      url: https://github.com/vllm-project/vllm/releases.atom
-      pure_ai: true
-    - name: Google GenAI Python SDK Releases
-      type: atom
-      url: https://github.com/googleapis/python-genai/releases.atom
-      pure_ai: true
-    - name: Anthropic Python SDK Releases
-      type: atom
-      url: https://github.com/anthropics/anthropic-sdk-python/releases.atom
-      pure_ai: true
-    - name: Simon Willison's Weblog
-      type: rss
-      url: https://simonwillison.net/atom/everything/
-      pure_ai: false
-    - name: Anthropic News
-      type: rss
-      url: https://www.anthropic.com/news/rss.xml
-      pure_ai: true
-    - name: OpenAI News
-      type: rss
-      url: https://openai.com/news/rss.xml
-      pure_ai: true
-    - name: Google DeepMind Blog
-      type: rss
-      url: https://deepmind.google/blog/rss.xml
-      pure_ai: true
-    - name: Latent Space
-      type: rss
-      url: https://www.latent.space/feed
-      pure_ai: true
+# Job search regions & LinkedIn geoIds (--region east|west|all)
+regions:
+  east:
+    label: "East Coast + US Remote (East HQ / ET)"
+    linkedin_geo_ids:
+      - name: "NYC Metro"
+        geo_id: "90000070"
+      - name: "New Jersey"
+        geo_id: "101651951"
+      - name: "Greater Boston"
+        geo_id: "90000007"
+      - name: "Greater Philadelphia"
+        geo_id: "90000077"
+      - name: "DC-Baltimore"
+        geo_id: "90000097"
+      - name: "Atlanta"
+        geo_id: "90000052"
+      - name: "Miami-Fort Lauderdale"
+        geo_id: "90000056"
+      - name: "US Remote (East HQ / Eastern Time)"
+        geo_id: "103644278"
+        remote_only: true
+    cities:
+      - "New York"
+      - "NYC"
+      - "New Jersey"
+      - "Harrison"
+      - "Hoboken"
+      - "Jersey City"
+      - "Boston"
+      - "Cambridge"
+      - "Philadelphia"
+      - "Washington"
+      - "Baltimore"
+      - "Atlanta"
+      - "Miami"
+      - "Fort Lauderdale"
+      - "Remote"
+  west:
+    label: "West Coast + Mountain/Central Tech Hubs"
+    linkedin_geo_ids:
+      - name: "SF Bay Area"
+        geo_id: "90000084"
+      - name: "Greater Seattle"
+        geo_id: "90000091"
+      - name: "Greater Los Angeles"
+        geo_id: "90000049"
+      - name: "San Diego"
+        geo_id: "103918656"
+      - name: "Austin"
+        geo_id: "90000064"
+      - name: "Denver"
+        geo_id: "90000034"
+      - name: "US Remote"
+        geo_id: "103644278"
+        remote_only: true
+    cities:
+      - "San Francisco"
+      - "Bay Area"
+      - "Palo Alto"
+      - "Mountain View"
+      - "Seattle"
+      - "Bellevue"
+      - "Los Angeles"
+      - "San Diego"
+      - "Austin"
+      - "Denver"
+      - "Remote"
 
-scout:
-  poll_interval_minutes: 30
-  max_items_per_run: 5
-  fetch_timeout_seconds: 10
+# Searcher job discovery defaults
+searcher:
+  poll_interval_minutes: 60
+  max_jobs_per_run: 40
+  fetch_timeout_seconds: 12
+  chrome_profile_dir: "~/.aivillage_chrome_profile"
+  jobsearch_root: "/Users/prakhar/Documents/JobSearch"
+  target_queries:
+    - "Senior Full Stack Engineer"
+    - "Senior Frontend Engineer React"
+    - "Senior React Native Engineer"
+    - "Applied AI Engineer"
+    - "Product Engineer TypeScript"
+  supported_ats:
+    - greenhouse
+    - lever
+    - ashby
+    - workday
+    - custom
+  ats_board_seeds:
+    greenhouse:
+      - stripe
+      - anthropic
+      - datadog
+      - figma
+      - discord
+      - databricks
+      - airtable
+      - squarespace
+      - hubspot
+      - chime
+      - ramp
+      - vercel
+    lever:
+      - netflix
+      - palantir
+      - plaid
+      - spotify
+    ashby:
+      - linear
+      - openai
+      - cursor
+      - perplexity
+      - replit
+      - notion
+      - elevenlabs
+      - runwayml
+
+filter:
+  shortlist_cap: 15
+  min_fit_score: 6
+  form_check_timeout_ms: 15000
+
+# Tailor agent configuration (single source of truth in ~/Documents/JobSearch; no Jobscan)
+tailor:
+  jobsearch_root: /Users/prakhar/Documents/JobSearch
+  rules_file: RULES.md
+  bullets_file: library/bullets.yaml
+  template_file: template.tex
+  tailor_script: tools/tailor.py
+  latex_bin: /Library/TeX/texbin
+  require_single_page: true
+  use_jobscan: false
+  ats_report_filename: ats-report.md
+

@@ -1,0 +1,183 @@
+# Hard Filter Rules for Agent 2 (Filter)
+# Evaluated deterministically at $0 before Playwright form inspection or LLM ranking.
+
+schema_version: "2.0"
+
+target_roles:
+  - "Senior Full-Stack Engineer"
+  - "Senior Frontend Engineer"
+  - "Senior React Engineer"
+  - "Senior React Native Engineer"
+  - "Senior Mobile Engineer (React Native)"
+  - "Applied AI Engineer"
+  - "Product Engineer"
+
+preferred_pay_min_usd: 150000
+
+must_have_keywords:
+  any_of:
+    - react
+    - react native
+    - next.js
+    - nextjs
+    - typescript
+    - javascript
+    - full-stack
+    - full stack
+    - fullstack
+    - frontend
+    - front-end
+    - product engineer
+    - applied ai
+    - ai engineer
+    - llm
+    - mcp
+    - rag
+    - node.js
+    - nodejs
+    - spring boot
+    - python
+    - mobile
+
+nice_to_have_keywords:
+  - react native
+  - next.js
+  - typescript
+  - mcp
+  - rag
+  - llm
+  - graphql
+  - postgresql
+  - spring boot
+  - playwright
+  - expo
+  - datadog
+
+hard_exclusions:
+  max_required_years_exclusive: 10
+  clearance_phrases:
+    - "security clearance"
+    - "active clearance"
+    - "secret clearance"
+    - "top secret"
+    - "ts/sci"
+    - "polygraph"
+    - "public trust clearance"
+  itar_us_person_phrases:
+    - "itar"
+    - "u.s. person"
+    - "us person"
+    - "export control"
+    - "export-controlled"
+    - "ear controlled"
+    - "u.s. citizens only"
+    - "us citizens only"
+    - "must be a u.s. citizen"
+    - "must be a us citizen"
+  top_university_phrases:
+    - "top-ranked university"
+    - "top ranked university"
+    - "ivy league"
+    - "top 10 cs program"
+    - "top-tier university required"
+    - "prestigious university required"
+  staffing_aggregators:
+    - "joblet"
+    - "fonzi"
+    - "talenthop"
+    - "remotehunter"
+    - "alignerr"
+    - "jobgether"
+    - "torentify"
+    - "crossing hurdles"
+  native_only_mobile_title_markers:
+    - "ios engineer"
+    - "ios developer"
+    - "senior ios"
+    - "staff ios"
+    - "android engineer"
+    - "android developer"
+    - "senior android"
+    - "staff android"
+    - "swift developer"
+    - "kotlin developer"
+  pure_backend_data_ml_title_markers:
+    - "data engineer"
+    - "analytics engineer"
+    - "data scientist"
+    - "machine learning engineer"
+    - "ml engineer"
+    - "mlops"
+    - "research scientist"
+    - "applied scientist"
+    - "database administrator"
+    - "site reliability"
+    - "devops engineer"
+    - "infrastructure engineer"
+    - "embedded engineer"
+    - "firmware engineer"
+    - "backend engineer"
+    - "back-end engineer"
+    - "backend developer"
+
+sponsorship_rules:
+  requires_sponsorship: true
+  no_sponsorship_phrases:
+    - "no visa sponsorship"
+    - "does not sponsor"
+    - "do not sponsor"
+    - "cannot sponsor"
+    - "unable to sponsor"
+    - "will not sponsor"
+    - "not able to sponsor"
+    - "cannot provide sponsorship"
+    - "unable to provide sponsorship"
+    - "not provide visa sponsorship"
+    - "no sponsorship available"
+    - "without sponsorship"
+    - "without visa sponsorship"
+    - "without the need for sponsorship"
+    - "without the need for visa sponsorship"
+    - "without requiring sponsorship"
+    - "without requiring visa sponsorship"
+    - "without current or future sponsorship"
+    - "now or in the future without"
+    - "not eligible for sponsorship"
+    - "not eligible for visa sponsorship"
+    - "sponsorship is not available"
+    - "sponsorship is not offered"
+    - "no h-1b"
+    - "no h1b"
+    - "cannot transfer h-1b"
+    - "cannot transfer h1b"
+    - "u.s. citizen or green card"
+    - "us citizen or green card"
+    - "u.s. citizen / green card"
+    - "us citizen / green card"
+    - "u.s. citizens and green card"
+    - "citizens and permanent residents only"
+    - "green card holders only"
+    - "permanent resident only"
+    - "authorized to work in the u.s. without"
+    - "authorized to work in the us without"
+  positive_sponsorship_phrases:
+    - "visa sponsorship available"
+    - "we sponsor visas"
+    - "sponsorship provided"
+    - "h-1b sponsorship available"
+    - "h1b sponsorship available"
+    - "will sponsor"
+    - "able to sponsor"
+    - "happy to sponsor"
+    - "sponsorship is available"
+  plain_question_patterns:
+    - "will you now or in the future require"
+    - "do you now or in the future require"
+    - "require sponsorship"
+    - "require visa sponsorship"
+    - "need visa sponsorship"
+    - "need sponsorship"
+
+scoring:
+  min_fit_score: 6
+  shortlist_cap: 15
