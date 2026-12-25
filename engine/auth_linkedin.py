@@ -167,6 +167,7 @@ def run_interactive_login(
     *,
     profile_dir: Path | None = None,
     timeout_seconds: int = LOGIN_WAIT_TIMEOUT_SECONDS,
+    status_file: Path | None = None,
 ) -> bool:
     """Open visible Chrome at linkedin.com/login and wait until user completes login + 2FA."""
     from playwright.sync_api import sync_playwright
@@ -179,6 +180,8 @@ def run_interactive_login(
         with sync_playwright() as p:
             context = launch_linkedin_context(p, profile_dir=target_dir, headless=False)
             try:
+                if status_file is not None:
+                    status_file.write_text("started\n", encoding="utf-8")
                 page = context.pages[0] if context.pages else context.new_page()
                 page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=20000)
 
@@ -218,6 +221,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Override persistent Chrome profile directory (default: ~/.aivillage_chrome_profile).",
     )
+    parser.add_argument(
+        "--status-file",
+        type=str,
+        default=None,
+        help=argparse.SUPPRESS,
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -229,11 +238,19 @@ def main(argv: list[str] | None = None) -> int:
         ok = run_interactive_login(
             profile_dir=Path(args.profile_dir) if args.profile_dir else None,
             timeout_seconds=max(10, args.timeout),
+            status_file=Path(args.status_file).resolve() if args.status_file else None,
         )
         return 0 if ok else 1
     except ChromeProfileBusyError as exc:
+        if args.status_file:
+            Path(args.status_file).write_text(f"busy: {exc}\n", encoding="utf-8")
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    except Exception as exc:
+        if args.status_file:
+            Path(args.status_file).write_text(f"error: {type(exc).__name__}: {exc}\n", encoding="utf-8")
+        logger.exception("LinkedIn login launch failed")
+        return 1
 
 
 if __name__ == "__main__":
